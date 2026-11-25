@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
@@ -10,63 +10,220 @@ import InputBase from '@mui/material/InputBase';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Chip from '@mui/material/Chip';
+import Alert from '@mui/material/Alert';
+import CircularProgress from '@mui/material/CircularProgress';
 import { ArrowLeft, TickCircle, AttachCircle, Send2 } from 'iconsax-react';
 import RuangAmanLogo from '@/components/common/RuangAmanLogo';
 import QuickExitButton from '@/components/common/QuickExitButton';
+import { useAuth } from '@/context/AuthContext';
+import { chatService, vaultService } from '@/services/services';
 
-const DEFAULT_MESSAGES = [
-  {
-    id: 'm1',
-    sender: 'counselor',
-    author: 'Petugas Pendamping',
-    time: '09.42',
-    text: 'Halo, kami sudah menerima laporanmu. Kamu tidak perlu membalas segera. Kami siap membantu saat kamu siap.',
-  },
-  {
-    id: 'm2',
-    sender: 'user',
-    author: 'Kamu',
-    time: '10.06',
-    text: 'Terima kasih. Saya ingin memahami apa yang akan terjadi selanjutnya.',
-    read: true,
-  },
-];
+const fmtTime = (iso) =>
+  iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+
+const fmtDay = (iso) => {
+  if (!iso) return 'Hari ini';
+  const d = new Date(iso);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'Hari ini';
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const normalize = (data) => {
+  const list = Array.isArray(data) ? data : data?.messages || data?.data || [];
+  return list
+    .map((m, i) => ({
+      id: m.id || m.message_id || `m-${i}`,
+      role: m.sender_role || 'pelapor',
+      alias: m.sender_alias || (m.sender_role === 'satgas' ? 'Petugas Pendamping' : 'Kamu'),
+      text: m.message ?? m.text ?? '',
+      at: m.created_at_iso || m.created_at || null,
+    }))
+    .sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+};
+
+function AccessGate({ defaultCode, onOpen }) {
+  const [code, setCode] = useState(defaultCode || '');
+  const [pin, setPin] = useState('');
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!code.trim() || !pin.trim()) return;
+    onOpen(code.trim().toUpperCase(), pin.trim());
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        bgcolor: '#FAFAFC',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        p: 3,
+      }}
+    >
+      <Box
+        component="form"
+        onSubmit={submit}
+        sx={{
+          width: '100%',
+          maxWidth: 420,
+          bgcolor: '#FFFFFF',
+          border: '1px solid #E7E3EB',
+          borderRadius: '16px',
+          p: 3.5,
+        }}
+      >
+        <Typography sx={{ fontSize: 18, fontWeight: 700, color: '#252538', mb: 0.5 }}>
+          Buka pesan kasus
+        </Typography>
+        <Typography sx={{ fontSize: 12.5, color: '#626477', lineHeight: 1.55, mb: 2.5 }}>
+          Masukkan kode laporan dan PIN yang kamu terima saat melapor. PIN hanya disimpan di tab ini.
+        </Typography>
+
+        <Stack spacing={1.5}>
+          <InputBase
+            placeholder="Kode laporan (RA-XXXX-XXXX)"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoFocus={!defaultCode}
+            sx={{
+              border: '1px solid #E7E3EB',
+              borderRadius: '10px',
+              px: 1.75,
+              py: 1,
+              fontSize: 13.5,
+              '&:focus-within': { borderColor: '#514B7D' },
+            }}
+          />
+          <InputBase
+            type="password"
+            placeholder="PIN laporan"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            sx={{
+              border: '1px solid #E7E3EB',
+              borderRadius: '10px',
+              px: 1.75,
+              py: 1,
+              fontSize: 13.5,
+              '&:focus-within': { borderColor: '#514B7D' },
+            }}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={!code.trim() || !pin.trim()}
+            sx={{
+              bgcolor: '#514B7D',
+              color: '#FFFFFF',
+              borderRadius: '100px',
+              py: 1.2,
+              textTransform: 'none',
+              fontWeight: 700,
+              '&:hover': { bgcolor: '#3E3960' },
+            }}
+          >
+            Buka percakapan
+          </Button>
+        </Stack>
+      </Box>
+      <QuickExitButton />
+    </Box>
+  );
+}
 
 function ChatContent() {
   const searchParams = useSearchParams();
-  const caseCodeParam = searchParams.get('case_code');
+  const caseCodeParam = searchParams.get('case_code') || '';
+  const { user, ready, token } = useAuth();
 
-  const [caseCode, setCaseCode] = useState(caseCodeParam || 'RA-2508-K7M2');
-  const [messages, setMessages] = useState(DEFAULT_MESSAGES);
+  const [caseCode, setCaseCode] = useState(caseCodeParam);
+  const [pin, setPin] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const endRef = useRef(null);
+  const fileRef = useRef(null);
+
+  // Anonymous visitors need code + PIN; a signed-in reporter uses the JWT.
+  const canLoad = Boolean(caseCode && (token || pin));
 
   useEffect(() => {
-    if (caseCodeParam) {
-      setCaseCode(caseCodeParam);
-    }
+    if (caseCodeParam) setCaseCode(caseCodeParam);
   }, [caseCodeParam]);
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (!canLoad) return;
+      if (!silent) setLoading(true);
+      try {
+        const data = await chatService.messages({
+          case_code: caseCode,
+          pin: token ? undefined : pin,
+        });
+        setMessages(normalize(data));
+        setError('');
+      } catch (err) {
+        setError(
+          err?.status === 401
+            ? 'Kode laporan atau PIN tidak cocok. Periksa kembali tanpa terburu-buru.'
+            : err?.message || 'Percakapan belum dapat dimuat.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [canLoad, caseCode, pin, token]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Same cadence as the Satgas side.
+  useEffect(() => {
+    if (!canLoad) return;
+    const interval = setInterval(() => load(true), 8000);
+    return () => clearInterval(interval);
+  }, [canLoad, load]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  const sendMessage = async (text) => {
+    const body = text.trim();
+    if (!body || sending) return false;
+    setSending(true);
+    setError('');
+    try {
+      await chatService.send({
+        case_code: caseCode,
+        ...(token ? {} : { pin }),
+        sender_role: 'pelapor',
+        sender_alias: user?.display_name || user?.username || 'Kamu',
+        message: body,
+      });
+      setInputText('');
+      await load(true);
+      return true;
+    } catch (err) {
+      setError(err?.message || 'Pesan belum terkirim. Coba lagi.');
+      return false;
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSendMessage = (e) => {
     e?.preventDefault();
-    const text = inputText.trim();
-    if (!text) return;
-
-    const newMsg = {
-      id: `m-${Date.now()}`,
-      sender: 'user',
-      author: 'Kamu',
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-      text,
-      read: false,
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
-    setInputText('');
+    sendMessage(inputText);
   };
 
   const handleKeyDown = (e) => {
@@ -75,6 +232,50 @@ function ChatContent() {
       handleSendMessage();
     }
   };
+
+  // No chat-attachment endpoint exists yet; the vault is the project's file
+  // channel, so the upload lands in the brankas and its key is sent in-message.
+  const handleAttach = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || uploading) return;
+    setUploading(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('evidence_file', file);
+      const res = await vaultService.upload(fd);
+      const vault = res?.data || res;
+      const key = vault?.vault_key ? ` · kunci brankas ${vault.vault_key}` : '';
+      await sendMessage(`Lampiran: ${file.name}${key}`);
+    } catch (err) {
+      setError(err?.message || 'Berkas belum dapat diunggah.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (!ready) {
+    return (
+      <Box sx={{ height: '100vh', bgcolor: '#FAFAFC', display: 'grid', placeItems: 'center' }}>
+        <CircularProgress size={24} sx={{ color: '#514B7D' }} />
+      </Box>
+    );
+  }
+
+  if (!canLoad) {
+    return (
+      <AccessGate
+        defaultCode={caseCode}
+        onOpen={(code, enteredPin) => {
+          setCaseCode(code);
+          setPin(enteredPin);
+        }}
+      />
+    );
+  }
+
+  const lastAt = messages[messages.length - 1]?.at;
 
   return (
     <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', bgcolor: '#FAFAFC', overflow: 'hidden' }}>
@@ -117,7 +318,7 @@ function ChatContent() {
 
       {/* 2. MAIN BODY: TWO COLUMN LAYOUT (Figma Node 21:3154) */}
       <Box sx={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        
+
         {/* LEFT SIDEBAR (Figma Node 21:3155 - width 295px) */}
         <Box
           sx={{
@@ -194,7 +395,7 @@ function ChatContent() {
 
         {/* RIGHT MAIN CHAT AREA (Figma Node 21:3187) */}
         <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: '#FFFFFF', overflow: 'hidden' }}>
-          
+
           {/* Top Counselor Status Header Bar */}
           <Box
             sx={{
@@ -237,6 +438,12 @@ function ChatContent() {
 
           {/* Messages Scrollable Feed */}
           <Box sx={{ flex: 1, overflowY: 'auto', p: { xs: 2, md: 3.5 }, display: 'flex', flexDirection: 'column' }}>
+            {error && (
+              <Alert severity="error" sx={{ mb: 2, borderRadius: '12px', fontSize: 12.5 }}>
+                {error}
+              </Alert>
+            )}
+
             {/* Date Pill Badge */}
             <Box
               sx={{
@@ -251,13 +458,25 @@ function ChatContent() {
                 fontWeight: 600,
               }}
             >
-              Hari ini
+              {fmtDay(lastAt)}
             </Box>
+
+            {loading && messages.length === 0 && (
+              <Stack sx={{ alignItems: 'center', py: 4 }}>
+                <CircularProgress size={22} sx={{ color: '#514B7D' }} />
+              </Stack>
+            )}
+
+            {!loading && messages.length === 0 && !error && (
+              <Typography sx={{ fontSize: 12.5, color: '#85818C', textAlign: 'center', py: 4 }}>
+                Belum ada pesan. Kamu bisa mulai kapan pun kamu siap.
+              </Typography>
+            )}
 
             {/* Messages List */}
             <Stack spacing={3}>
               {messages.map((msg) => {
-                const isUser = msg.sender === 'user';
+                const isUser = msg.role !== 'satgas';
 
                 return (
                   <Box
@@ -277,7 +496,7 @@ function ChatContent() {
                         textAlign: isUser ? 'right' : 'left',
                       }}
                     >
-                      {msg.author} · {msg.time}
+                      {msg.alias} · {fmtTime(msg.at)}
                     </Typography>
 
                     {/* Message Bubble */}
@@ -292,6 +511,7 @@ function ChatContent() {
                         textAlign: 'left',
                         boxShadow: isUser ? '0 4px 14px rgba(81, 75, 125, 0.15)' : 'none',
                         wordBreak: 'break-word',
+                        whiteSpace: 'pre-line',
                       }}
                     >
                       {msg.text}
@@ -300,7 +520,7 @@ function ChatContent() {
                     {/* Read receipt for user messages */}
                     {isUser && (
                       <Typography sx={{ fontSize: 10.5, color: '#85818C', mt: 0.5, textAlign: 'right' }}>
-                        Dibaca <span style={{ color: '#514B7D', fontWeight: 700 }}>✓✓</span>
+                        Terkirim <span style={{ color: '#514B7D', fontWeight: 700 }}>✓✓</span>
                       </Typography>
                     )}
                   </Box>
@@ -325,6 +545,8 @@ function ChatContent() {
               {/* Attachment Paperclip button */}
               <IconButton
                 size="small"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading || sending}
                 sx={{
                   color: '#85818C',
                   p: 1,
@@ -332,8 +554,16 @@ function ChatContent() {
                 }}
                 aria-label="Lampirkan berkas"
               >
-                <AttachCircle size={20} variant="Linear" />
+                {uploading ? <CircularProgress size={18} sx={{ color: '#514B7D' }} /> : <AttachCircle size={20} variant="Linear" />}
               </IconButton>
+              <Box
+                component="input"
+                ref={fileRef}
+                type="file"
+                hidden
+                accept="image/*,application/pdf"
+                onChange={handleAttach}
+              />
 
               {/* Text Input */}
               <Box
@@ -362,7 +592,7 @@ function ChatContent() {
               {/* Send Paper-plane button */}
               <IconButton
                 onClick={handleSendMessage}
-                disabled={!inputText.trim()}
+                disabled={!inputText.trim() || sending}
                 sx={{
                   width: 44,
                   height: 44,
@@ -376,7 +606,7 @@ function ChatContent() {
                 }}
                 aria-label="Kirim pesan"
               >
-                <Send2 size={18} variant="Bold" />
+                <Send2 size={18} variant="Bold" color="currentColor" />
               </IconButton>
             </Stack>
 

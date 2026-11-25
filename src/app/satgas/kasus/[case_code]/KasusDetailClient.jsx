@@ -615,7 +615,7 @@ export default function KasusDetailClient({ initialCaseCode }) {
                   '&.Mui-disabled': { bgcolor: C.subtle, color: C.meta },
                 }}
               >
-                <Send2 size={17} variant="Bold" color="inherit" />
+                <Send2 size={17} variant="Bold" color="currentColor" />
               </IconButton>
             </Box>
 

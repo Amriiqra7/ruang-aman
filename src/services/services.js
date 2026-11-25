@@ -183,18 +183,24 @@ export const vaultService = {
   },
 };
 
+// Reporter-side chat is PIN-authenticated, not JWT: the JWT on this route
+// returns 401 and the client would treat that as an expired session.
 export const chatService = {
   messages: async (params) => {
     try {
       return await api(`/api/chat/messages?${qs(params)}`);
-    } catch {
+    } catch (err) {
+      // A wrong PIN (401) or missing case must reach the caller; only an
+      // unreachable backend falls back to the demo conversation.
+      if (err?.status) throw err;
       return localChatMessages;
     }
   },
   send: async (body) => {
     try {
       return await api('/api/chat/send', { method: 'POST', body });
-    } catch {
+    } catch (err) {
+      if (err?.status) throw err;
       const newMsg = {
         id: `msg-${Date.now()}`,
         sender_role: body.sender_role || 'satgas',

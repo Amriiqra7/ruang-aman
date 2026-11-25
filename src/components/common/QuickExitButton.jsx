@@ -34,7 +34,7 @@ export default function QuickExitButton({ inline = false }) {
         height: 38,
         minWidth: 129,
         p: 0,
-        bgcolor: '#252538',
+        bgcolor: '#514B7D',
         color: '#FFFFFF',
         borderRadius: '999px',
         fontWeight: 650,
@@ -43,9 +43,9 @@ export default function QuickExitButton({ inline = false }) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 1,
-        boxShadow: '0 4px 14px rgba(37, 37, 56, 0.25)',
+        boxShadow: '0 4px 14px rgba(81, 75, 125, 0.25)',
         '&:hover': {
-          bgcolor: '#14142B',
+          bgcolor: '#3E3960',
         },
         ...(inline
           ? {}

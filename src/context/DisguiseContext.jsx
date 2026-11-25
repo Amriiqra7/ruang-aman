@@ -18,6 +18,16 @@ export function DisguiseProvider({ children }) {
     } catch {}
   }, []);
 
+  // Tab title must not reveal the real site while disguised.
+  useEffect(() => {
+    if (!isDisguised) return;
+    const previous = document.title;
+    document.title = 'Catatan';
+    return () => {
+      document.title = previous;
+    };
+  }, [isDisguised]);
+
   const activateDisguise = () => {
     setIsDisguised(true);
     try {
