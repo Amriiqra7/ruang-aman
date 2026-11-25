@@ -1,93 +1,127 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import Box from '@mui/material/Box';
-import Container from '@mui/material/Container';
-import Card from '@mui/material/Card';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import Alert from '@mui/material/Alert';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
-import Divider from '@mui/material/Divider';
-import Chip from '@mui/material/Chip';
-import { ArrowLeft, Eye, EyeSlash, Key, User, Call, Sms, ShieldTick, TickCircle, Clock } from 'iconsax-react';
-import { useAuth } from '@/context/AuthContext';
-import { authService } from '@/services/services';
-import { withToast } from '@/services/toastAction';
-import { setToken } from '@/services/apiClient';
-import RuangAmanLogo from '@/components/common/RuangAmanLogo';
-import ArrowIcon from '@/components/common/ArrowIcon';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Card from "@mui/material/Card";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import TextField from "@mui/material/TextField";
+import Autocomplete from "@mui/material/Autocomplete";
+import Button from "@mui/material/Button";
+import Alert from "@mui/material/Alert";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import Divider from "@mui/material/Divider";
+import Tooltip from "@mui/material/Tooltip";
+import { ArrowLeft, Eye, EyeSlash } from "iconsax-react";
+import { useAuth } from "@/context/AuthContext";
+import { authService, universityService } from "@/services/services";
+import { withToast } from "@/services/toastAction";
+import { setToken } from "@/services/apiClient";
+import RuangAmanLogo from "@/components/common/RuangAmanLogo";
+import Field, { fieldSx } from "@/components/common/Field";
+import ArrowIcon from "@/components/common/ArrowIcon";
+
+const quietLink = {
+  color: "#626477",
+  fontSize: 12.5,
+  fontWeight: 600,
+  textDecoration: "none",
+  borderBottom: "1px solid transparent",
+  transition: "color 0.15s ease, border-color 0.15s ease",
+};
 
 export default function DaftarPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [form, setForm] = useState({
-    username: '',
-    password: '',
-    confirm_password: '',
-    display_name: '',
-    email: '',
-    phone: '',
-    role: 'pelapor',
+    username: "",
+    password: "",
+    confirm_password: "",
+    display_name: "",
+    email: "",
+    phone: "",
+    university_id: "",
+    role: "pelapor",
   });
+  const [universities, setUniversities] = useState([]);
   const [show, setShow] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    universityService
+      .list()
+      .then((data) =>
+        setUniversities(Array.isArray(data) ? data : data?.data || []),
+      )
+      .catch(() => setUniversities([]));
+  }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     const trimmedUser = form.username.trim();
     if (trimmedUser.length < 3) {
-      setError('Nama pengguna minimal 3 karakter.');
+      setError("Nama pengguna minimal 3 karakter.");
       return;
     }
     if (form.password.length < 6) {
-      setError('Kata sandi minimal 6 karakter demi keamanan akun.');
+      setError("Kata sandi minimal 6 karakter demi keamanan akun.");
       return;
     }
     if (form.confirm_password && form.password !== form.confirm_password) {
-      setError('Konfirmasi kata sandi tidak cocok.');
+      setError("Konfirmasi kata sandi tidak cocok.");
       return;
     }
 
     setBusy(true);
-    const { ok, result, error: err } = await withToast(
+    const {
+      ok,
+      result,
+      error: err,
+    } = await withToast(
       authService.register({
         username: trimmedUser,
         password: form.password,
         display_name: form.display_name.trim() || undefined,
         email: form.email.trim() || undefined,
         phone: form.phone.trim() || undefined,
+        university_id: form.university_id || undefined,
         role: form.role,
       }),
-      { loading: 'Membuat akun…', success: 'Akun berhasil dibuat.' }
+      { loading: "Membuat akun…", success: "Akun berhasil dibuat." },
     );
 
     if (ok) {
       if (result?.token) setToken(result.token);
-      const loginRes = await withToast(login({ username: trimmedUser, password: form.password }), {
-        loading: 'Masuk ke akun baru…',
-        success: 'Selamat datang di Ruang Aman.',
-      });
+      const loginRes = await withToast(
+        login({ username: trimmedUser, password: form.password }),
+        {
+          loading: "Masuk ke akun baru…",
+          success: "Selamat datang di Ruang Aman.",
+        },
+      );
       setBusy(false);
-      router.push(loginRes.ok && form.role === 'satgas' ? '/satgas/dashboard' : '/riwayat');
+      router.push(
+        loginRes.ok && form.role === "satgas"
+          ? "/satgas/dashboard"
+          : "/riwayat",
+      );
       return;
     }
 
     setBusy(false);
     setError(
       err?.status === 409
-        ? 'Nama pengguna tersebut sudah dipakai. Silakan gunakan nama lain.'
-        : err?.message || 'Pendaftaran gagal. Silakan coba kembali.'
+        ? "Nama pengguna tersebut sudah dipakai. Silakan gunakan nama lain."
+        : err?.message || "Pendaftaran gagal. Silakan coba kembali.",
     );
   };
 
@@ -95,65 +129,66 @@ export default function DaftarPage() {
     <Box
       sx={{
         py: { xs: 5, md: 8 },
-        bgcolor: '#FBF8FD',
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
+        bgcolor: "#FBF8FD",
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
       }}
     >
       <Container maxWidth="sm">
-        <Button
-          component={Link}
-          href="/"
-          size="small"
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={{
-            mb: 2,
-            color: '#626477',
-            fontSize: '0.8rem',
-            fontWeight: 500,
-            textTransform: 'none',
-            px: 0.5,
-            '&:hover': { color: '#514B7D', bgcolor: 'transparent' },
-          }}
-        >
-          Kembali ke beranda
-        </Button>
         <Card
           sx={{
+            position: "relative",
             p: { xs: 3.5, sm: 4.5 },
             maxWidth: 500,
-            mx: 'auto',
-            borderRadius: '20px',
-            border: '1px solid #E7E3EB',
-            boxShadow: '0 20px 48px rgba(37, 37, 56, 0.05)',
-            bgcolor: '#FFFFFF',
+            mx: "auto",
+            borderRadius: "20px",
+            border: "1px solid #E7E3EB",
+            boxShadow: "0 20px 48px rgba(37, 37, 56, 0.05)",
+            bgcolor: "#FFFFFF",
           }}
         >
+          {/* Top row: brand left, exit right */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 2,
+              pb: 2,
+              borderBottom: "1px solid #F0EDF6",
+            }}
+          >
+            <RuangAmanLogo />
+            <Tooltip title="Kembali ke beranda">
+              <IconButton
+                component={Link}
+                href="/"
+                aria-label="Kembali ke beranda"
+                size="small"
+                sx={{
+                  color: "#626477",
+                  "&:hover": { color: "#514B7D", bgcolor: "#F3F0F8" },
+                  "&:focus-visible": {
+                    outline: "2px solid #514B7D",
+                    outlineOffset: 2,
+                  },
+                }}
+              >
+                <ArrowLeft size={18} variant="Linear" />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
           {/* Header branding */}
-          <Box sx={{ mb: 3, textAlign: 'center' }}>
-            <Box sx={{ display: 'inline-flex', justifyContent: 'center', mb: 2 }}>
-              <RuangAmanLogo />
-            </Box>
-            <Typography
-              sx={{
-                fontSize: 11,
-                fontWeight: 800,
-                color: '#514B7D',
-                letterSpacing: '+1.43px',
-                textTransform: 'uppercase',
-                mb: 0.75,
-              }}
-            >
-              REGISTRASI OPSIONAL
-            </Typography>
+          <Box sx={{ mt: 3, mb: 3, textAlign: "center" }}>
             <Typography
               variant="h2"
               sx={{
                 fontSize: { xs: 24, sm: 26 },
                 fontWeight: 700,
-                color: '#252538',
-                letterSpacing: '-0.02em',
+                color: "#252538",
+                letterSpacing: "-0.02em",
                 mb: 1,
               }}
             >
@@ -161,223 +196,135 @@ export default function DaftarPage() {
             </Typography>
             <Typography
               sx={{
-                fontSize: 13.5,
-                color: '#626477',
-                lineHeight: 1.55,
-                maxWidth: 420,
-                mx: 'auto',
+                fontSize: 13,
+                color: "#626477",
+                lineHeight: 1.6,
+                maxWidth: 360,
+                mx: "auto",
               }}
             >
-              Akun bersifat opsional. Kamu tetap boleh memakai nama samaran untuk melindungi kerahasiaan identitas.
-            </Typography>
-          </Box>
-
-          {/* Privacy badge */}
-          <Box
-            sx={{
-              p: 1.75,
-              mb: 3,
-              borderRadius: '12px',
-              bgcolor: '#EBF4F0',
-              border: '1px solid rgba(48, 95, 78, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.25,
-            }}
-          >
-            <ShieldTick size={20} variant="Bulk" color="#305F4E" />
-            <Typography sx={{ fontSize: 12.5, color: '#305F4E', fontWeight: 600 }}>
-              Privasi Zero-Knowledge: Data pribadimu terenkripsi dan tidak pernah dibagikan tanpa persetujuan.
+              Akun bersifat opsional. Nama samaran diperbolehkan.
             </Typography>
           </Box>
 
           {/* Registration Form */}
           <Box component="form" onSubmit={submit}>
-            <Stack spacing={2.25}>
-              {/* Username */}
-              <Box>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#252538' }}>
-                    Nama Pengguna
-                  </Typography>
-                  <Chip
-                    icon={<TickCircle size={10} variant="Bold" />}
-                    label="Wajib"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: 10,
-                      bgcolor: '#F2EEFA',
-                      color: '#514B7D',
-                      fontWeight: 700,
-                      '& .MuiChip-icon': { color: '#514B7D', ml: '4px', mr: '-2px' },
-                    }}
-                  />
-                </Stack>
+            <Stack spacing={2}>
+              <Field
+                label="Nama pengguna"
+                required
+                hint="Minimal 3 karakter. Nama samaran diperbolehkan."
+              >
                 <TextField
                   fullWidth
                   required
-                  placeholder="Minimal 3 karakter (boleh nama samaran)"
+                  placeholder="Masukkan nama pengguna"
                   value={form.username}
                   onChange={set('username')}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <User size={18} variant="Linear" color="#626477" />
-                        </InputAdornment>
-                      ),
-                      sx: { borderRadius: '10px', fontSize: 14, bgcolor: '#FFFFFF', '& fieldset': { borderColor: '#E7E3EB' } },
-                    },
-                  }}
+                  slotProps={{ input: { 'aria-label': 'Nama pengguna' } }}
+                  sx={fieldSx}
                 />
-              </Box>
+              </Field>
 
-              {/* Password */}
-              <Box>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#252538' }}>
-                    Kata Sandi
-                  </Typography>
-                  <Chip
-                    icon={<TickCircle size={10} variant="Bold" />}
-                    label="Wajib"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: 10,
-                      bgcolor: '#F2EEFA',
-                      color: '#514B7D',
-                      fontWeight: 700,
-                      '& .MuiChip-icon': { color: '#514B7D', ml: '4px', mr: '-2px' },
-                    }}
-                  />
-                </Stack>
+              <Field label="Kata sandi" required hint="Minimal 6 karakter.">
                 <TextField
                   fullWidth
                   required
                   type={show ? 'text' : 'password'}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Masukkan kata sandi"
                   value={form.password}
                   onChange={set('password')}
                   slotProps={{
                     input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Key size={18} variant="Linear" color="#626477" />
-                        </InputAdornment>
-                      ),
+                      'aria-label': 'Kata sandi',
                       endAdornment: (
                         <InputAdornment position="end">
-                          <IconButton size="small" onClick={() => setShow((s) => !s)}>
-                            {show ? <EyeSlash size={18} variant="Linear" color="#626477" /> : <Eye size={18} variant="Linear" color="#626477" />}
+                          <IconButton
+                            size="small"
+                            onClick={() => setShow((s) => !s)}
+                            aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                            sx={{ color: '#626477' }}
+                          >
+                            {show ? <EyeSlash size={18} variant="Linear" /> : <Eye size={18} variant="Linear" />}
                           </IconButton>
                         </InputAdornment>
                       ),
-                      sx: { borderRadius: '10px', fontSize: 14, bgcolor: '#FFFFFF', '& fieldset': { borderColor: '#E7E3EB' } },
                     },
                   }}
+                  sx={fieldSx}
                 />
-              </Box>
+              </Field>
 
-              {/* Display Name */}
-              <Box>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#252538' }}>
-                    Nama Tampilan / Panggilan
-                  </Typography>
-                  <Chip
-                    icon={<Clock size={10} variant="Linear" />}
-                    label="Opsional"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: 10,
-                      bgcolor: '#F0EDF5',
-                      color: '#626477',
-                      fontWeight: 600,
-                      '& .MuiChip-icon': { color: '#626477', ml: '4px', mr: '-2px' },
-                    }}
-                  />
-                </Stack>
+              <Field label="Nama tampilan" hint="Opsional. Boleh nama samaran atau inisial.">
                 <TextField
                   fullWidth
-                  placeholder="Boleh nama samaran atau inisial"
+                  placeholder="Masukkan nama tampilan"
                   value={form.display_name}
                   onChange={set('display_name')}
-                  slotProps={{
-                    input: {
-                      sx: { borderRadius: '10px', fontSize: 14, bgcolor: '#FFFFFF', '& fieldset': { borderColor: '#E7E3EB' } },
-                    },
-                  }}
+                  slotProps={{ input: { 'aria-label': 'Nama tampilan' } }}
+                  sx={fieldSx}
                 />
-              </Box>
+              </Field>
 
-              {/* Email & Phone */}
-              <Box>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#252538' }}>
-                    Kontak Tambahan (Email / Telepon)
-                  </Typography>
-                  <Chip
-                    icon={<Clock size={10} variant="Linear" />}
-                    label="Opsional"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: 10,
-                      bgcolor: '#F0EDF5',
-                      color: '#626477',
-                      fontWeight: 600,
-                      '& .MuiChip-icon': { color: '#626477', ml: '4px', mr: '-2px' },
-                    }}
-                  />
-                </Stack>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                  <TextField
-                    fullWidth
-                    type="email"
-                    placeholder="Email (opsional)"
-                    value={form.email}
-                    onChange={set('email')}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <Sms size={17} variant="Linear" color="#626477" />
-                          </InputAdornment>
-                        ),
-                        sx: { borderRadius: '10px', fontSize: 14, bgcolor: '#FFFFFF', '& fieldset': { borderColor: '#E7E3EB' } },
-                      },
-                    }}
-                  />
-                  <TextField
-                    fullWidth
-                    placeholder="No. WhatsApp / HP"
-                    value={form.phone}
-                    onChange={set('phone')}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <Call size={17} variant="Linear" color="#626477" />
-                          </InputAdornment>
-                        ),
-                        sx: { borderRadius: '10px', fontSize: 14, bgcolor: '#FFFFFF', '& fieldset': { borderColor: '#E7E3EB' } },
-                      },
-                    }}
-                  />
-                </Stack>
-              </Box>
+              <Field label="Email" hint="Opsional, untuk menerima kabar laporan.">
+                <TextField
+                  fullWidth
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={form.email}
+                  onChange={set('email')}
+                  slotProps={{ input: { 'aria-label': 'Email' } }}
+                  sx={fieldSx}
+                />
+              </Field>
+
+              <Field label="Nomor WhatsApp / HP" hint="Opsional.">
+                <TextField
+                  fullWidth
+                  placeholder="Masukkan nomor WhatsApp"
+                  value={form.phone}
+                  onChange={set('phone')}
+                  slotProps={{ input: { 'aria-label': 'Nomor WhatsApp atau HP' } }}
+                  sx={fieldSx}
+                />
+              </Field>
+
+              <Field
+                label="Kampus"
+                hint="Opsional. Dipakai otomatis saat melapor, tidak memberi akses Satgas."
+              >
+                <Autocomplete
+                  options={universities}
+                  getOptionLabel={(u) => u.name || ''}
+                  isOptionEqualToValue={(o, v) => o.id === v.id}
+                  value={universities.find((u) => u.id === form.university_id) || null}
+                  onChange={(_, val) =>
+                    setForm((f) => ({ ...f, university_id: val?.id || '' }))
+                  }
+                  noOptionsText="Kampus belum terdaftar"
+                  sx={{ '& .MuiOutlinedInput-root': fieldSx['& .MuiOutlinedInput-root'] }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      fullWidth
+                      placeholder="Cari universitas"
+                      slotProps={{
+                        ...params.slotProps,
+                        htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Kampus' },
+                      }}
+                    />
+                  )}
+                />
+              </Field>
 
               {error && (
                 <Alert
                   severity="error"
                   sx={{
-                    borderRadius: '10px',
+                    borderRadius: "10px",
                     fontSize: 13,
-                    bgcolor: '#FDF0ED',
-                    color: '#C84B31',
+                    bgcolor: "#FDF0ED",
+                    color: "#C84B31",
                   }}
                 >
                   {error}
@@ -388,43 +335,92 @@ export default function DaftarPage() {
                 type="submit"
                 variant="contained"
                 disabled={busy}
-                endIcon={<ArrowIcon width={14} height={14} color="#FFFFFF" strokeWidth={2} />}
+                endIcon={
+                  <ArrowIcon
+                    width={14}
+                    height={14}
+                    color="#FFFFFF"
+                    strokeWidth={2}
+                  />
+                }
                 sx={{
-                  mt: 0.5,
                   py: 1.35,
-                  borderRadius: '10px',
-                  bgcolor: '#514B7D',
-                  color: '#FFFFFF',
+                  borderRadius: "10px",
+                  bgcolor: "#514B7D",
+                  color: "#FFFFFF",
                   fontWeight: 700,
                   fontSize: 14.5,
-                  textTransform: 'none',
-                  boxShadow: '0 8px 24px rgba(81, 75, 125, 0.25)',
-                  '&:hover': {
-                    bgcolor: '#3F3A64',
-                  },
+                  textTransform: "none",
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: "#3F3A64", boxShadow: "none" },
                 }}
               >
-                {busy ? 'Mendaftarkan…' : 'Daftar Akun Baru'}
+                {busy ? "Mendaftarkan…" : "Daftar akun"}
               </Button>
             </Stack>
           </Box>
 
-          <Divider sx={{ my: 3, borderColor: '#E7E3EB' }} />
+          <Divider sx={{ my: 3, borderColor: "#E7E3EB" }} />
 
-          <Stack spacing={1.5} sx={{ textAlign: 'center' }}>
-            <Typography sx={{ fontSize: 13, color: '#626477' }}>
-              Sudah punya akun?{' '}
-              <Link href="/login" style={{ color: '#514B7D', fontWeight: 700, textDecoration: 'none' }}>
-                Masuk di Sini
-              </Link>
-            </Typography>
+          <Stack spacing={2.25} sx={{ alignItems: "stretch" }}>
+            <Button
+              component={Link}
+              href="/login"
+              fullWidth
+              sx={{
+                height: 44,
+                borderRadius: "10px",
+                border: "1px solid #DCD8E5",
+                bgcolor: "#FFFFFF",
+                color: "#252538",
+                fontSize: 14,
+                fontWeight: 650,
+                textTransform: "none",
+                boxShadow: "none",
+                "&:hover": {
+                  bgcolor: "#F7F4FB",
+                  borderColor: "#514B7D",
+                  boxShadow: "none",
+                },
+              }}
+            >
+              Kembali Ke Login
+            </Button>
 
-            <Typography sx={{ fontSize: 12.5, color: '#85818C' }}>
-              Ingin langsung melapor tanpa akun?{' '}
-              <Link href="/lapor" style={{ color: '#305F4E', fontWeight: 600, textDecoration: 'none' }}>
-                Mulai Pelaporan Anonim
-              </Link>
-            </Typography>
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{
+                justifyContent: "center",
+                alignItems: "center",
+                flexWrap: "wrap",
+                rowGap: 0.75,
+              }}
+            >
+              <Box
+                component={Link}
+                href="/lapor"
+                sx={{
+                  ...quietLink,
+                  "&:hover": { color: "#514B7D", borderBottomColor: "#514B7D" },
+                }}
+              >
+                Lapor tanpa akun
+              </Box>
+              <Box component="span" sx={{ color: "#C8C4D6", fontSize: 12 }}>
+                ·
+              </Box>
+              <Box
+                component={Link}
+                href="/pengajuan-universitas"
+                sx={{
+                  ...quietLink,
+                  "&:hover": { color: "#514B7D", borderBottomColor: "#514B7D" },
+                }}
+              >
+                Kerja sama universitas
+              </Box>
+            </Stack>
           </Stack>
         </Card>
       </Container>

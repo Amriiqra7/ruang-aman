@@ -19,7 +19,7 @@ import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
 import Chip from '@mui/material/Chip';
 import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity } from 'iconsax-react';
-import { publicService } from '@/services/services';
+import { publicService, universityService } from '@/services/services';
 import { DEMO_DIRECTORY, withFallback } from '@/services/demoData';
 
 // Categories come from the API; these only seed the filter when it is empty.
@@ -243,17 +243,33 @@ export default function DirektoriPage() {
   const [categories, setCategories] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [sortBy, setSortBy] = useState('default');
+  const [universities, setUniversities] = useState([]);
+  const [universityId, setUniversityId] = useState('');
+
+  // `university_id` is mandatory on the public directory endpoint.
+  useEffect(() => {
+    universityService
+      .list()
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data?.data || [];
+        setUniversities(list);
+        if (list.length) setUniversityId((cur) => cur || list[0].id);
+      })
+      .catch(() => setUniversities([]));
+  }, []);
 
   useEffect(() => {
+    if (!universityId) return;
     let alive = true;
+    setItems(null);
     publicService
-      .directory()
+      .directory({ university_id: universityId })
       .then((data) => alive && setItems(withFallback(Array.isArray(data) ? data : data?.data, DEMO_DIRECTORY)))
       .catch(() => alive && setItems(DEMO_DIRECTORY));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [universityId]);
 
   const categoryOptions = useMemo(() => {
     const fromData = [...new Set((items || []).map((i) => i.category).filter(Boolean))];
@@ -429,6 +445,47 @@ export default function DirektoriPage() {
                   </Typography>
                 )}
               </Stack>
+
+              {/* Universitas (required by the public directory endpoint) */}
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mb: 0.8 }}>
+                Universitas
+              </Typography>
+              <Select
+                fullWidth
+                size="small"
+                displayEmpty
+                value={universityId}
+                onChange={(e) => {
+                  setUniversityId(e.target.value);
+                  setCity('');
+                }}
+                sx={{
+                  height: 36,
+                  borderRadius: '10px',
+                  bgcolor: '#FFFFFF',
+                  fontSize: 12,
+                  color: '#252538',
+                  mb: 1.5,
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#DCD8E2',
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#514B7D',
+                  },
+                }}
+              >
+                {universities.length === 0 ? (
+                  <MenuItem value="" sx={{ fontSize: 12 }}>
+                    Belum ada universitas aktif
+                  </MenuItem>
+                ) : (
+                  universities.map((u) => (
+                    <MenuItem key={u.id} value={u.id} sx={{ fontSize: 12 }}>
+                      {u.name}
+                    </MenuItem>
+                  ))
+                )}
+              </Select>
 
               {/* Wilayah Dropdown */}
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mb: 0.8 }}>

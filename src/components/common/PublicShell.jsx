@@ -9,7 +9,7 @@ import QuickExitButton from '@/components/common/QuickExitButton';
 import DisguisedView from '@/components/common/DisguisedView';
 import { useDisguise } from '@/context/DisguiseContext';
 
-const QUIET_PREFIXES = ['/lapor', '/chat', '/lacak', '/login', '/daftar', '/masuk'];
+const QUIET_PREFIXES = ['/lapor', '/chat', '/lacak', '/login', '/daftar', '/masuk', '/pengajuan-universitas'];
 
 function HeaderSlot() {
   const pathname = usePathname();

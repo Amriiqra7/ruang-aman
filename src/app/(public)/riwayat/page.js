@@ -17,9 +17,11 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { DocumentText, LogoutCurve } from 'iconsax-react';
+import TextField from '@mui/material/TextField';
+import MenuItem from '@mui/material/MenuItem';
 import { PriorityChip, StatusChip } from '@/components/common/Chips';
 import RoleGuard from '@/components/common/RoleGuard';
-import { formatDate, reportService } from '@/services/services';
+import { authService, formatDate, reportService, universityService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import { useAuth } from '@/context/AuthContext';
 
@@ -36,6 +38,32 @@ function RiwayatContent() {
   const { user, logout } = useAuth();
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
+  const [universities, setUniversities] = useState([]);
+  const [universityId, setUniversityId] = useState(user?.university_id || '');
+  const [uniBusy, setUniBusy] = useState(false);
+
+  useEffect(() => {
+    universityService
+      .list()
+      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+      .catch(() => setUniversities([]));
+  }, []);
+
+  const saveUniversity = async () => {
+    setUniBusy(true);
+    const { ok, result } = await withToast(authService.updateUniversity(universityId || null), {
+      loading: 'Menyimpan universitas…',
+      success: 'Universitas akun diperbarui.',
+    });
+    setUniBusy(false);
+    if (!ok) return;
+    // Keep the cached session user in sync so /lapor pre-fills the new campus.
+    try {
+      const next = { ...user, university_id: result?.university_id || universityId || null };
+      window.sessionStorage.setItem('ra_user', JSON.stringify(next));
+      window.location.reload();
+    } catch {}
+  };
 
   const handleLogout = async () => {
     await withToast(logout(), { loading: 'Keluar dari sesi…', success: 'Sesi berakhir.' });
@@ -154,6 +182,50 @@ function RiwayatContent() {
           </Table>
         </Card>
       )}
+
+      {/* University affiliation for future reports (pelapor/saksi only) */}
+      <Card sx={{ p: 3, mt: 4 }}>
+        <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#252538', mb: 0.5 }}>
+          Universitas afiliasi
+        </Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6, mb: 2 }}>
+          Pilihan ini dipakai otomatis saat kamu melapor berikutnya. Tidak memberi akses ke panel
+          Satgas.
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
+          <TextField
+            select
+            size="small"
+            sx={{ minWidth: { sm: 280 } }}
+            value={universityId}
+            onChange={(e) => setUniversityId(e.target.value)}
+            slotProps={{
+              select: {
+                displayEmpty: true,
+                renderValue: (val) =>
+                  universities.find((u) => u.id === val)?.name || (
+                    <span style={{ color: '#85818C' }}>Belum terhubung</span>
+                  ),
+              },
+            }}
+          >
+            <MenuItem value="">Tidak terkait universitas tertentu</MenuItem>
+            {universities.map((u) => (
+              <MenuItem key={u.id} value={u.id}>
+                {u.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Button
+            variant="contained"
+            disabled={uniBusy || universityId === (user?.university_id || '')}
+            onClick={saveUniversity}
+            sx={{ textTransform: 'none', borderRadius: '10px' }}
+          >
+            {uniBusy ? 'Menyimpan…' : 'Simpan universitas'}
+          </Button>
+        </Stack>
+      </Card>
     </Container>
   );
 }

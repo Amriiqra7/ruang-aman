@@ -1,0 +1,237 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
+import Typography from '@mui/material/Typography';
+import { ArrowLeft } from 'iconsax-react';
+import { superAdminService } from '@/services/services';
+import { withToast } from '@/services/toastAction';
+import {
+  C,
+  LabeledField,
+  SurfaceCard,
+  inputSx,
+  primaryBtnSx,
+  secondaryBtnSx,
+} from '@/components/dashboard/PortalUI';
+
+const EMPTY = {
+  username: '',
+  password: '',
+  display_name: '',
+  role: 'satgas',
+  email: '',
+  phone: '',
+  unit: '',
+  university_id: '',
+};
+
+const ROLES = [
+  { value: 'satgas', label: 'Satgas kampus' },
+  { value: 'admin', label: 'Admin kampus' },
+  { value: 'super_admin', label: 'Super Admin' },
+  { value: 'pelapor', label: 'Pelapor teridentifikasi' },
+];
+
+export default function CreateUserForm() {
+  const router = useRouter();
+  const [form, setForm] = useState(EMPTY);
+  const [universities, setUniversities] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    superAdminService
+      .universities()
+      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+      .catch(() => setUniversities([]));
+  }, []);
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (form.username.trim().length < 3) return setError('Username minimal 3 karakter.');
+    if (form.password.length < 6) return setError('Kata sandi minimal 6 karakter.');
+    if (form.role === 'satgas' && !form.university_id)
+      return setError('Akun Satgas wajib ditautkan ke universitas aktif.');
+
+    setBusy(true);
+    const { ok } = await withToast(
+      superAdminService.createUser({
+        username: form.username.trim(),
+        password: form.password,
+        role: form.role,
+        display_name: form.display_name.trim() || undefined,
+        email: form.email.trim() || undefined,
+        phone: form.phone.trim() || undefined,
+        unit: form.unit.trim() || undefined,
+        university_id: form.role === 'satgas' ? form.university_id : undefined,
+      }),
+      { loading: 'Menambahkan pengguna…', success: `Akun @${form.username.trim()} dibuat.` }
+    );
+    setBusy(false);
+    if (ok) router.push('/admin/pengguna');
+  };
+
+  const isAdminRole = form.role === 'admin';
+
+  return (
+    <Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+        <Button
+          component={Link}
+          href={'/admin/pengguna'}
+          startIcon={<ArrowLeft size={15} variant="Linear" />}
+          sx={secondaryBtnSx}
+        >
+          Kembali
+        </Button>
+      </Box>
+
+      <SurfaceCard>
+        <Box component="form" onSubmit={submit}>
+          <Stack spacing={2.25} sx={{ maxWidth: 640 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <LabeledField label="Peran" sx={{ flex: 1 }}>
+                <FormControl fullWidth>
+                  <Select
+                    value={form.role}
+                    onChange={set('role')}
+                    sx={inputSx}
+                    inputProps={{ 'aria-label': 'Peran' }}
+                  >
+                    {ROLES.map((r) => (
+                      <MenuItem key={r.value} value={r.value} sx={{ fontSize: '0.85rem' }}>
+                        {r.label}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </LabeledField>
+              <LabeledField label="Username" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  required
+                  placeholder="satgas_siti"
+                  value={form.username}
+                  onChange={set('username')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Stack>
+
+            <LabeledField label="Kata sandi awal">
+              <TextField
+                fullWidth
+                required
+                type="password"
+                placeholder="Minimal 6 karakter"
+                value={form.password}
+                onChange={set('password')}
+                sx={inputSx}
+              />
+            </LabeledField>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <LabeledField label="Nama tampilan" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  placeholder="Siti Fatimah, M.Psi"
+                  value={form.display_name}
+                  onChange={set('display_name')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Email" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  type="email"
+                  placeholder="nama@kampus.ac.id"
+                  value={form.email}
+                  onChange={set('email')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <LabeledField label="Telepon / WhatsApp" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  placeholder="08xxxxxxxxxx"
+                  value={form.phone}
+                  onChange={set('phone')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Unit / fakultas" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  placeholder="Satgas PPKS"
+                  value={form.unit}
+                  onChange={set('unit')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Stack>
+
+            <LabeledField label={form.role === 'satgas' ? 'Universitas (wajib)' : 'Universitas'}>
+              <FormControl fullWidth disabled={form.role !== 'satgas'}>
+                <Select
+                  value={form.university_id}
+                  onChange={set('university_id')}
+                  displayEmpty
+                  sx={inputSx}
+                  inputProps={{ 'aria-label': 'Universitas' }}
+                >
+                  <MenuItem value="" sx={{ fontSize: '0.85rem' }}>
+                    Belum ditautkan
+                  </MenuItem>
+                  {universities.map((u) => (
+                    <MenuItem key={u.id} value={u.id} sx={{ fontSize: '0.85rem' }}>
+                      {u.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {isAdminRole && (
+                  <FormHelperText sx={{ fontSize: '0.72rem', color: C.meta }}>
+                    Akun admin dibuat nonaktif sampai ditetapkan ke universitas di menu Universitas.
+                  </FormHelperText>
+                )}
+              </FormControl>
+            </LabeledField>
+
+            {error && (
+              <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>
+            )}
+
+            <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
+              <Button component={Link} href="/admin/pengguna" sx={secondaryBtnSx}>
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={busy || !form.username || !form.password}
+                sx={primaryBtnSx}
+              >
+                {busy ? 'Menyimpan…' : 'Simpan'}
+              </Button>
+            </Stack>
+          </Stack>
+        </Box>
+      </SurfaceCard>
+    </Box>
+  );
+}

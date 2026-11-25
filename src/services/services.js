@@ -1,4 +1,4 @@
-import { api } from './apiClient';
+import { api, getApiBaseUrl } from './apiClient';
 import {
   DEMO_DIRECTORY,
   DEMO_ARTICLES,
@@ -6,6 +6,8 @@ import {
   DEMO_REPORTS,
   DEMO_STATS,
   DEMO_CHAT_MESSAGES,
+  DEMO_UNIVERSITIES,
+  DEMO_UNIVERSITY_APPLICATIONS,
 } from './demoData';
 
 // In-memory mutables for interactive demo fallback when backend is offline
@@ -14,6 +16,8 @@ let localUsers = [...DEMO_USERS];
 let localDirectory = [...DEMO_DIRECTORY];
 let localArticles = [...DEMO_ARTICLES];
 let localChatMessages = [...DEMO_CHAT_MESSAGES];
+let localUniversities = [...DEMO_UNIVERSITIES];
+let localApplications = [...DEMO_UNIVERSITY_APPLICATIONS];
 
 const qs = (params) =>
   Object.entries(params || {})
@@ -51,6 +55,15 @@ export const authService = {
     }
     return { success: true };
   },
+  // Reporter/saksi only: affiliation for future reports, not Satgas access.
+  updateUniversity: async (university_id) => {
+    try {
+      return await api('/api/auth/university', { method: 'PUT', body: { university_id } });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true, university_id };
+    }
+  },
 };
 
 export const publicService = {
@@ -79,6 +92,23 @@ export const publicService = {
         filtered = filtered.filter((a) => a.category?.toLowerCase() === params.category.toLowerCase());
       }
       return filtered;
+    }
+  },
+  // Master wilayah Indonesia. Codes are strings (e.g. province "32", city "3273").
+  provinces: async () => {
+    try {
+      return await api('/api/provinces');
+    } catch (err) {
+      if (err?.status) throw err;
+      return [];
+    }
+  },
+  cities: async (province_id) => {
+    try {
+      return await api(`/api/cities${province_id ? `?province_id=${encodeURIComponent(province_id)}` : ''}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return [];
     }
   },
   article: async (id) => {
@@ -196,9 +226,19 @@ export const chatService = {
       return localChatMessages;
     }
   },
-  send: async (body) => {
+  // `attachment` is a File; the backend uploads it to Cloudinary (or local
+  // /uploads) and returns attachment_url/name/mime/size. FormData must go
+  // through untouched so the browser sets its own multipart boundary.
+  send: async ({ attachment, ...body }) => {
+    const payload = attachment ? new FormData() : body;
+    if (attachment) {
+      Object.entries(body).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') payload.append(k, v);
+      });
+      payload.append('attachment', attachment);
+    }
     try {
-      return await api('/api/chat/send', { method: 'POST', body });
+      return await api('/api/chat/send', { method: 'POST', body: payload });
     } catch (err) {
       if (err?.status) throw err;
       const newMsg = {
@@ -207,6 +247,14 @@ export const chatService = {
         sender_alias: body.sender_alias || 'Petugas Pendamping',
         message: body.message,
         created_at_iso: new Date().toISOString(),
+        ...(attachment
+          ? {
+              attachment_url: URL.createObjectURL(attachment),
+              attachment_name: attachment.name,
+              attachment_mime_type: attachment.type,
+              attachment_size: attachment.size,
+            }
+          : {}),
       };
       localChatMessages.push(newMsg);
       return newMsg;
@@ -290,7 +338,7 @@ export const satgasService = {
           author: 'Satgas Pendamping',
           created_at_iso: new Date().toISOString(),
           note: body.note,
-          verification_flag: Boolean(body.verification_flag),
+          verification_flag: body.verification_flag,
         });
       }
       return { success: true };
@@ -298,10 +346,12 @@ export const satgasService = {
   },
 };
 
-export const adminService = {
+// Super Admin namespace. Admin Universitas lives at /api/admin/* and is
+// handled by campusAdminService below — the two must not be mixed.
+export const superAdminService = {
   stats: async () => {
     try {
-      return await api('/api/admin/stats');
+      return await api('/api/superadmin/stats');
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) throw err;
       return DEMO_STATS;
@@ -309,7 +359,7 @@ export const adminService = {
   },
   users: async () => {
     try {
-      return await api('/api/admin/users');
+      return await api('/api/superadmin/users');
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) throw err;
       return localUsers;
@@ -317,30 +367,254 @@ export const adminService = {
   },
   toggleUser: async (user_id) => {
     try {
-      return await api('/api/admin/users/toggle', { method: 'POST', body: { user_id } });
+      return await api('/api/superadmin/users/toggle', { method: 'POST', body: { user_id } });
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) throw err;
       const u = localUsers.find((x) => x.id === user_id || x.user_id === user_id);
-      if (u) {
-        u.is_active = !(u.is_active ?? true);
-      }
+      if (u) u.is_active = !(u.is_active ?? true);
       return { success: true, user: u };
     }
   },
   createUser: async (body) => {
-    const newUser = {
-      id: `usr-${Date.now()}`,
-      user_id: `usr-${Date.now()}`,
-      username: body.username,
-      display_name: body.display_name || body.username,
-      role: body.role || 'satgas',
-      email: body.email || '',
-      phone: body.phone || '',
-      is_active: true,
-      created_at_iso: new Date().toISOString(),
-    };
-    localUsers.unshift(newUser);
-    return newUser;
+    try {
+      return await api('/api/superadmin/users', { method: 'POST', body });
+    } catch (err) {
+      // 400 validation and 409 duplicate username must reach the form.
+      if (err?.status) throw err;
+      const newUser = {
+        id: `usr-${Date.now()}`,
+        user_id: `usr-${Date.now()}`,
+        username: body.username,
+        display_name: body.display_name || body.username,
+        role: body.role || 'satgas',
+        email: body.email || '',
+        phone: body.phone || '',
+        unit: body.unit || '',
+        university_id: body.university_id || null,
+        is_active: true,
+        created_at_iso: new Date().toISOString(),
+      };
+      localUsers.unshift(newUser);
+      return newUser;
+    }
+  },
+
+  // ---- Direktori (Super Admin sees every university, or filters by one) ----
+  directory: async (params) => {
+    try {
+      return await api(`/api/superadmin/directory${qs(params) ? `?${qs(params)}` : ''}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return localDirectory;
+    }
+  },
+  createDirectory: async (body) => {
+    try {
+      return await api('/api/superadmin/directory', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const newD = { id: `dir-${Date.now()}`, ...body };
+      localDirectory.unshift(newD);
+      return newD;
+    }
+  },
+  updateDirectory: async (id, body) => {
+    try {
+      return await api(`/api/superadmin/directory/${id}`, { method: 'PUT', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const idx = localDirectory.findIndex((d) => d.id === id);
+      if (idx !== -1) localDirectory[idx] = { ...localDirectory[idx], ...body };
+      return localDirectory[idx];
+    }
+  },
+  deleteDirectory: async (id) => {
+    try {
+      return await api(`/api/superadmin/directory/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      if (err?.status) throw err;
+      localDirectory = localDirectory.filter((d) => d.id !== id);
+      return { success: true };
+    }
+  },
+
+  // ---- Artikel edukasi ----
+  createArticle: async (body) => {
+    try {
+      return await api('/api/superadmin/articles', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const newA = { id: `art-${Date.now()}`, ...body };
+      localArticles.unshift(newA);
+      return newA;
+    }
+  },
+  updateArticle: async (id, body) => {
+    try {
+      return await api(`/api/superadmin/articles/${id}`, { method: 'PUT', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const idx = localArticles.findIndex((a) => a.id === id);
+      if (idx !== -1) localArticles[idx] = { ...localArticles[idx], ...body };
+      return localArticles[idx];
+    }
+  },
+  deleteArticle: async (id) => {
+    try {
+      return await api(`/api/superadmin/articles/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      if (err?.status) throw err;
+      localArticles = localArticles.filter((a) => a.id !== id);
+      return { success: true };
+    }
+  },
+
+  // ---- Universitas & pengajuan kampus ----
+  universityApplications: async () => {
+    try {
+      return await api('/api/superadmin/university-applications');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localApplications;
+    }
+  },
+  reviewApplication: async (id, body) => {
+    try {
+      return await api(`/api/superadmin/university-applications/${id}/review`, {
+        method: 'POST',
+        body,
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      const app = localApplications.find((a) => a.id === id);
+      if (app) {
+        app.status = body.decision === 'approve' ? 'approved' : 'rejected';
+        app.review_note = body.review_note || '';
+        app.notification_status = 'sent';
+      }
+      return { success: true, data: app };
+    }
+  },
+  notifyApplication: async (id) => {
+    try {
+      return await api(`/api/superadmin/university-applications/${id}/notify`, { method: 'POST' });
+    } catch (err) {
+      if (err?.status) throw err;
+      const app = localApplications.find((a) => a.id === id);
+      if (app) app.notification_status = 'sent';
+      return { success: true, data: app };
+    }
+  },
+  universities: async () => {
+    try {
+      return await api('/api/superadmin/universities');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localUniversities;
+    }
+  },
+  // University creation also binds an existing `admin` account; both happen
+  // in one transaction on the server.
+  createUniversity: async (body) => {
+    try {
+      return await api('/api/superadmin/universities', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const u = { id: `uni-${Date.now()}`, is_active: true, ...body };
+      localUniversities.unshift(u);
+      return u;
+    }
+  },
+  setUniversityAdmin: async (id, user_id) => {
+    try {
+      return await api(`/api/superadmin/universities/${id}/admin`, {
+        method: 'PUT',
+        body: { user_id },
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      const u = localUniversities.find((x) => x.id === id);
+      if (u) u.admin_user_id = user_id;
+      return { success: true, data: u };
+    }
+  },
+  setUserUniversity: async (id, university_id) => {
+    try {
+      return await api(`/api/superadmin/users/${id}/university`, {
+        method: 'PUT',
+        body: { university_id },
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      const u = localUsers.find((x) => x.id === id || x.user_id === id);
+      if (u) u.university_id = university_id;
+      return { success: true, data: u };
+    }
+  },
+  setReportUniversity: async (caseCode, university_id) => {
+    try {
+      return await api(`/api/superadmin/reports/${caseCode}/university`, {
+        method: 'PUT',
+        body: { university_id },
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      const r = localReports.find((x) => x.case_code === caseCode);
+      if (r) r.university_id = university_id;
+      return { success: true, data: r };
+    }
+  },
+};
+
+// Admin Universitas namespace. Scope comes from the JWT, so no university_id
+// is sent; the backend rejects cross-campus access.
+export const campusAdminService = {
+  satgas: async () => {
+    try {
+      return await api('/api/admin/satgas');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localUsers.filter((u) => u.role === 'satgas');
+    }
+  },
+  createSatgas: async (body) => {
+    try {
+      return await api('/api/admin/satgas', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const newUser = {
+        id: `usr-${Date.now()}`,
+        username: body.username,
+        display_name: body.display_name || body.username,
+        role: 'satgas',
+        email: body.email || '',
+        phone: body.phone || '',
+        unit: body.unit || '',
+        is_active: true,
+      };
+      localUsers.unshift(newUser);
+      return newUser;
+    }
+  },
+  updateSatgas: async (id, body) => {
+    try {
+      return await api(`/api/admin/satgas/${id}`, { method: 'PUT', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const u = localUsers.find((x) => x.id === id);
+      if (u) Object.assign(u, body);
+      return u;
+    }
+  },
+  toggleSatgas: async (id) => {
+    try {
+      return await api(`/api/admin/satgas/${id}/toggle`, { method: 'POST' });
+    } catch (err) {
+      if (err?.status) throw err;
+      const u = localUsers.find((x) => x.id === id);
+      if (u) u.is_active = !(u.is_active ?? true);
+      return { success: true };
+    }
   },
   createDirectory: async (body) => {
     try {
@@ -371,33 +645,41 @@ export const adminService = {
       return { success: true };
     }
   },
-  createArticle: async (body) => {
+};
+
+// Public side of the university flow: template download + one-shot application.
+export const universityService = {
+  templateUrl: () => `${getApiBaseUrl()}/api/universities/applications/template`,
+  apply: async (formData) => {
     try {
-      return await api('/api/admin/articles', { method: 'POST', body });
+      return await api('/api/universities/applications', { method: 'POST', body: formData });
     } catch (err) {
+      // 400 validation, 409 duplicate name/username, 413 size — all real answers.
       if (err?.status) throw err;
-      const newA = { id: `art-${Date.now()}`, ...body };
-      localArticles.unshift(newA);
-      return newA;
+      const app = {
+        id: `una-${Date.now()}`,
+        university_name: formData.get?.('university_name') || '',
+        contact_name: formData.get?.('admin_name') || '',
+        contact_email: formData.get?.('admin_email') || '',
+        status: 'pending',
+        document_file_name: formData.get?.('authorization_document')?.name || '',
+        notification_status: 'not_sent',
+      };
+      localApplications.unshift(app);
+      return {
+        success: true,
+        message:
+          'Pengajuan universitas telah diterima untuk ditinjau (Demo Mode). Akun admin kampus baru dapat digunakan setelah disetujui.',
+        data: app,
+      };
     }
   },
-  updateArticle: async (id, body) => {
+  list: async () => {
     try {
-      return await api(`/api/admin/articles/${id}`, { method: 'PUT', body });
+      return await api('/api/universities');
     } catch (err) {
       if (err?.status) throw err;
-      const idx = localArticles.findIndex((a) => a.id === id);
-      if (idx !== -1) localArticles[idx] = { ...localArticles[idx], ...body };
-      return localArticles[idx];
-    }
-  },
-  deleteArticle: async (id) => {
-    try {
-      return await api(`/api/admin/articles/${id}`, { method: 'DELETE' });
-    } catch (err) {
-      if (err?.status) throw err;
-      localArticles = localArticles.filter((a) => a.id !== id);
-      return { success: true };
+      return localUniversities;
     }
   },
 };

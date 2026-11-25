@@ -1,6 +1,6 @@
 'use client';
 
-import { cloneElement, isValidElement, useId } from 'react';
+import { cloneElement, isValidElement, Suspense, useId } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -30,11 +30,14 @@ export const C = {
 
 export const inputSx = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: '6px',
-    fontSize: '0.84rem',
+    borderRadius: '8px',
+    fontSize: '0.875rem',
+    bgcolor: '#FFFFFF',
     '& fieldset': { borderColor: C.line },
-    '&:hover fieldset': { borderColor: C.line },
+    '&:hover fieldset': { borderColor: '#CFC9DE' },
     '&.Mui-focused fieldset': { borderColor: C.plum },
+    // One control height across inputs, selects and filter rows.
+    '&:not(.MuiInputBase-multiline)': { height: 44 },
   },
 };
 
@@ -101,7 +104,7 @@ export const priorityTone = (priority) =>
       ? 'warning'
       : 'neutral';
 
-export function PageHeader({ title, subtitle, description, action }) {
+export function PageHeader({ title, action }) {
   return (
     <Box
       sx={{
@@ -110,7 +113,7 @@ export function PageHeader({ title, subtitle, description, action }) {
         alignItems: { xs: 'flex-start', sm: 'center' },
         justifyContent: 'space-between',
         gap: 2,
-        mb: 3,
+        mb: 2.5,
       }}
     >
       <Box sx={{ minWidth: 0 }}>
@@ -126,11 +129,6 @@ export function PageHeader({ title, subtitle, description, action }) {
         >
           {title}
         </Typography>
-        {(subtitle || description) && (
-          <Typography sx={{ fontSize: '0.85rem', color: '#6B687A', mt: 0.4 }}>
-            {subtitle || description}
-          </Typography>
-        )}
       </Box>
       {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
     </Box>

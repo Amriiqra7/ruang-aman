@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -15,7 +16,6 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableContainer from '@mui/material/TableContainer';
-import Drawer from '@mui/material/Drawer';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -24,13 +24,13 @@ import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
 import InputAdornment from '@mui/material/InputAdornment';
 import { Add, SearchNormal1 } from 'iconsax-react';
-import { adminService, formatDate } from '@/services/services';
+import { superAdminService, formatDate } from '@/services/services';
 import { withToast } from '@/services/toastAction';
+import { FilterSelect } from '@/components/dashboard/FilterSelect';
 import {
   C,
   EmptyState,
   LabeledField,
-  PageHeader,
   StatusDotBadge,
   SurfaceCard,
   inputSx,
@@ -44,23 +44,16 @@ const ROLE_LABEL = {
   pelapor: 'Pelapor',
   saksi: 'Saksi',
   satgas: 'Satgas',
-  super_admin: 'Admin',
+  admin: 'Admin kampus',
+  super_admin: 'Super Admin',
 };
 
 const ROLE_TONE = {
-  super_admin: 'info',
+  super_admin: 'danger',
+  admin: 'info',
   satgas: 'success',
   pelapor: 'neutral',
   saksi: 'warning',
-};
-
-const EMPTY_USER = {
-  username: '',
-  password: '',
-  display_name: '',
-  role: 'satgas',
-  email: '',
-  phone: '',
 };
 
 const AVATAR_COLORS = ['#514B7D', '#305F4E', '#3F6DB3', '#9A6A12', '#7A5C8E'];
@@ -72,12 +65,17 @@ export default function PenggunaPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
 
-  const [openAddModal, setOpenAddModal] = useState(false);
-  const [addForm, setAddForm] = useState(EMPTY_USER);
-  const [addBusy, setAddBusy] = useState(false);
+  const [universities, setUniversities] = useState([]);
+
+  useEffect(() => {
+    superAdminService
+      .universities()
+      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+      .catch(() => setUniversities([]));
+  }, []);
 
   const load = () => {
-    adminService
+    superAdminService
       .users()
       .then((data) => setUsers(Array.isArray(data) ? data : data?.data || []))
       .catch((e) => {
@@ -97,33 +95,11 @@ export default function PenggunaPage() {
     const target = pendingToggle;
     const wasActive = isActive(target);
     setPendingToggle(null);
-    const { ok } = await withToast(adminService.toggleUser(target.id || target.user_id), {
+    const { ok } = await withToast(superAdminService.toggleUser(target.id || target.user_id), {
       loading: 'Mengubah akses akun…',
       success: `Akun @${target.username} ${wasActive ? 'dinonaktifkan' : 'diaktifkan'}.`,
     });
     if (ok) load();
-  };
-
-  const handleCreateUser = async (e) => {
-    e.preventDefault();
-    if (!addForm.username.trim() || !addForm.password) return;
-    setAddBusy(true);
-    const username = addForm.username.trim();
-    const { ok } = await withToast(
-      adminService.createUser({
-        ...addForm,
-        username,
-        display_name: addForm.display_name.trim() || undefined,
-        email: addForm.email.trim() || undefined,
-        phone: addForm.phone.trim() || undefined,
-      }),
-      { loading: 'Menambahkan pengguna…', success: `Pengguna baru @${username} ditambahkan.` }
-    );
-    setAddBusy(false);
-    if (!ok) return;
-    setOpenAddModal(false);
-    setAddForm(EMPTY_USER);
-    load();
   };
 
   const filteredUsers = useMemo(() => {
@@ -144,20 +120,17 @@ export default function PenggunaPage() {
 
   return (
     <Box>
-      <PageHeader
-        title="Pengguna"
-        subtitle="Kelola akses Satgas, administrator, dan pelapor terdaftar. Menonaktifkan akun tidak menghapus data kasus."
-        action={
-          <Button
-            variant="contained"
-            startIcon={<Add size={16} />}
-            onClick={() => setOpenAddModal(true)}
-            sx={primaryBtnSx}
-          >
-            Tambah pengguna
-          </Button>
-        }
-      />
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+        <Button
+          component={Link}
+          href="/admin/pengguna/new"
+          variant="contained"
+          startIcon={<Add size={16} />}
+          sx={primaryBtnSx}
+        >
+          Tambah pengguna
+        </Button>
+      </Box>
 
       {error && (
         <Alert severity="info" sx={{ mb: 2, borderRadius: '8px', fontSize: '0.82rem' }}>
@@ -188,24 +161,19 @@ export default function PenggunaPage() {
             }}
             sx={inputSx}
           />
-          <TextField
-            select
-            size="small"
+          <FilterSelect
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            slotProps={{
-              select: {
-                displayEmpty: true,
-                renderValue: (v) => (v ? ROLE_LABEL[v] || v : 'Semua peran'),
-              },
-            }}
-            sx={{ ...inputSx, minWidth: { sm: 170 } }}
-          >
-            <MenuItem value="">Semua peran</MenuItem>
-            <MenuItem value="super_admin">Admin</MenuItem>
-            <MenuItem value="satgas">Satgas</MenuItem>
-            <MenuItem value="pelapor">Pelapor</MenuItem>
-          </TextField>
+            onChange={setRoleFilter}
+            label="Peran"
+            minWidth={180}
+            options={[
+              { value: '', label: 'Semua peran' },
+              { value: 'super_admin', label: 'Super Admin' },
+              { value: 'admin', label: 'Admin kampus' },
+              { value: 'satgas', label: 'Satgas' },
+              { value: 'pelapor', label: 'Pelapor' },
+            ]}
+          />
           {hasFilter && (
             <Button
               onClick={() => {
@@ -381,122 +349,7 @@ export default function PenggunaPage() {
         </DialogActions>
       </Dialog>
 
-      <Drawer
-        anchor="right"
-        open={openAddModal}
-        onClose={() => setOpenAddModal(false)}
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 440 }, boxShadow: 'none' } } }}
-      >
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <Box
-            sx={{
-              px: 2.5,
-              minHeight: 56,
-              display: 'flex',
-              alignItems: 'center',
-              borderBottom: `1px solid ${C.line}`,
-            }}
-          >
-            <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: C.ink }}>
-              Tambah pengguna
-            </Typography>
-          </Box>
 
-          <Box
-            component="form"
-            onSubmit={handleCreateUser}
-            sx={{ display: 'flex', flexDirection: 'column', flex: 1 }}
-          >
-            <Stack spacing={1.75} sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
-              <LabeledField label="Peran">
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  required
-                  value={addForm.role}
-                  onChange={(e) => setAddForm((f) => ({ ...f, role: e.target.value }))}
-                  sx={inputSx}
-                >
-                  <MenuItem value="satgas">Satgas Kampus</MenuItem>
-                  <MenuItem value="super_admin">Administrator</MenuItem>
-                  <MenuItem value="pelapor">Pelapor teridentifikasi</MenuItem>
-                </TextField>
-              </LabeledField>
-              <LabeledField label="Username">
-                <TextField
-                  fullWidth
-                  size="small"
-                  required
-                  placeholder="satgas_siti"
-                  value={addForm.username}
-                  onChange={(e) => setAddForm((f) => ({ ...f, username: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Kata sandi awal">
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="password"
-                  required
-                  placeholder="Minimal 6 karakter"
-                  value={addForm.password}
-                  onChange={(e) => setAddForm((f) => ({ ...f, password: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Nama tampilan">
-                <TextField
-                  fullWidth
-                  size="small"
-                  placeholder="Siti Fatimah, M.Psi"
-                  value={addForm.display_name}
-                  onChange={(e) => setAddForm((f) => ({ ...f, display_name: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Email (opsional)">
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="email"
-                  value={addForm.email}
-                  onChange={(e) => setAddForm((f) => ({ ...f, email: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Telepon / WhatsApp (opsional)">
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={addForm.phone}
-                  onChange={(e) => setAddForm((f) => ({ ...f, phone: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-            </Stack>
-
-            <Stack
-              direction="row"
-              spacing={1.25}
-              sx={{ px: 2.5, py: 2, borderTop: `1px solid ${C.line}`, justifyContent: 'flex-end' }}
-            >
-              <Button onClick={() => setOpenAddModal(false)} sx={secondaryBtnSx}>
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={addBusy || !addForm.username || !addForm.password}
-                sx={primaryBtnSx}
-              >
-                {addBusy ? 'Menyimpan…' : 'Simpan'}
-              </Button>
-            </Stack>
-          </Box>
-        </Box>
-      </Drawer>
     </Box>
   );
 }

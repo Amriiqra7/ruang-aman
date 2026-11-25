@@ -14,13 +14,15 @@ import Drawer from '@mui/material/Drawer';
 import Chip from '@mui/material/Chip';
 import Avatar from '@mui/material/Avatar';
 import Typography from '@mui/material/Typography';
-import { LogoutCurve } from 'iconsax-react';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import { LogoutCurve, ArrowDown2, SearchStatus, NoteAdd } from 'iconsax-react';
 import RuangAmanLogo from './RuangAmanLogo';
 import { useAuth } from '@/context/AuthContext';
 
 export const NAV_LINKS = [
   { href: '/', label: 'Beranda' },
-  { href: '/#cara-kerja', label: 'Cara Kerja' },
   { href: '/direktori', label: 'Layanan Bantuan' },
   { href: '/edukasi', label: 'Edukasi' },
 ];
@@ -29,6 +31,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState(null);
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
@@ -135,9 +138,11 @@ export default function Navbar() {
                   href={
                     user.role === 'super_admin'
                       ? '/admin/dashboard'
-                      : user.role === 'satgas'
-                        ? '/satgas/dashboard'
-                        : '/riwayat'
+                      : user.role === 'admin'
+                        ? '/admin-universitas/satgas'
+                        : user.role === 'satgas'
+                          ? '/satgas/dashboard'
+                          : '/riwayat'
                   }
                   sx={{
                     height: 40,
@@ -154,9 +159,11 @@ export default function Navbar() {
                 >
                   {user.role === 'super_admin'
                     ? 'Portal Admin'
-                    : user.role === 'satgas'
-                      ? 'Portal Satgas'
-                      : 'Riwayat Laporan'}
+                    : user.role === 'admin'
+                      ? 'Portal Kampus'
+                      : user.role === 'satgas'
+                        ? 'Portal Satgas'
+                        : 'Riwayat Laporan'}
                 </Button>
 
                 <Button
@@ -183,73 +190,131 @@ export default function Navbar() {
                 </Button>
               </Stack>
             ) : (
+              // Guest: "Mulai Melapor" is the outline dropdown; the solid
+              // button is for signing in.
+              <>
+                <Button
+                  onClick={(e) => setMenuAnchor(e.currentTarget)}
+                  endIcon={<ArrowDown2 size={14} variant="Linear" />}
+                  aria-haspopup="true"
+                  aria-expanded={Boolean(menuAnchor)}
+                  sx={{
+                    height: 40,
+                    px: 2,
+                    borderRadius: '11px',
+                    bgcolor: '#FFFFFF',
+                    border: '1px solid #DCD8E5',
+                    color: '#514B7D',
+                    fontSize: 13,
+                    fontWeight: 650,
+                    fontFamily: 'var(--font-inter), "Inter", sans-serif',
+                    textTransform: 'none',
+                    whiteSpace: 'nowrap',
+                    boxShadow: 'none',
+                    '&:hover': {
+                      bgcolor: '#F7F4FB',
+                      borderColor: '#514B7D',
+                      boxShadow: 'none',
+                    },
+                  }}
+                >
+                  Mulai Melapor
+                </Button>
+                <Menu
+                  anchorEl={menuAnchor}
+                  open={Boolean(menuAnchor)}
+                  onClose={() => setMenuAnchor(null)}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        mt: 1,
+                        minWidth: 224,
+                        borderRadius: '12px',
+                        border: '1px solid #E7E3EB',
+                        boxShadow: '0 12px 32px rgba(37, 37, 56, 0.12)',
+                      },
+                    },
+                  }}
+                >
+                  <MenuItem
+                    component={Link}
+                    href="/lapor"
+                    onClick={() => setMenuAnchor(null)}
+                    sx={{ fontSize: 13, fontWeight: 600, color: '#252538', py: 1.1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 30, color: '#514B7D' }}>
+                      <NoteAdd size={17} variant="Linear" />
+                    </ListItemIcon>
+                    Laporan anonim
+                  </MenuItem>
+                  <MenuItem
+                    component={Link}
+                    href="/lacak"
+                    onClick={() => setMenuAnchor(null)}
+                    sx={{ fontSize: 13, fontWeight: 600, color: '#252538', py: 1.1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 30, color: '#514B7D' }}>
+                      <SearchStatus size={17} variant="Linear" />
+                    </ListItemIcon>
+                    Lacak laporan
+                  </MenuItem>
+                </Menu>
+              </>
+            )}
+
+            {user && (
               <Button
                 component={Link}
-                href="/login"
+                href="/lacak"
                 sx={{
                   height: 40,
-                  px: 1.75,
+                  px: 2,
                   borderRadius: '11px',
-                  color: '#626477',
+                  bgcolor: '#FFFFFF',
+                  border: '1px solid #DCD8E5',
+                  color: '#514B7D',
                   fontSize: 13,
-                  fontWeight: 600,
+                  fontWeight: 650,
                   fontFamily: 'var(--font-inter), "Inter", sans-serif',
                   textTransform: 'none',
-                  '&:hover': { color: '#514B7D', bgcolor: '#FBF8FD' },
+                  whiteSpace: 'nowrap',
+                  boxShadow: 'none',
+                  '&:hover': {
+                    bgcolor: '#F7F4FB',
+                    borderColor: '#514B7D',
+                    boxShadow: 'none',
+                  },
                 }}
               >
-                Masuk
+                Lacak Laporan
               </Button>
             )}
 
             <Button
               component={Link}
-              href="/lacak"
-              sx={{
-                width: 125,
-                height: 40,
-                borderRadius: '11px',
-                bgcolor: '#FFFFFF',
-                border: '1px solid #DCD8E5',
-                color: '#514B7D',
-                fontSize: 13,
-                fontWeight: 700,
-                fontFamily: 'var(--font-inter), "Inter", sans-serif',
-                textTransform: 'none',
-                boxShadow: 'none',
-                p: 0,
-                '&:hover': {
-                  bgcolor: '#FBF8FD',
-                  borderColor: '#514B7D',
-                },
-              }}
-            >
-              Lacak Laporan
-            </Button>
-
-            <Button
-              component={Link}
-              href="/lapor"
+              href={user ? '/lapor' : '/login'}
               variant="contained"
               sx={{
-                width: 122,
                 height: 40,
+                px: 2.25,
                 borderRadius: '11px',
                 bgcolor: '#514B7D',
                 color: '#FFFFFF',
                 fontSize: 13,
-                fontWeight: 700,
+                fontWeight: 650,
                 fontFamily: 'var(--font-inter), "Inter", sans-serif',
                 textTransform: 'none',
-                boxShadow: 'none',
-                p: 0,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 4px 12px rgba(81, 75, 125, 0.18)',
                 '&:hover': {
                   bgcolor: '#3F3A64',
-                  boxShadow: 'none',
+                  boxShadow: '0 6px 16px rgba(81, 75, 125, 0.24)',
                 },
               }}
             >
-              Mulai Melapor
+              {user ? 'Mulai Melapor' : 'Masuk'}
             </Button>
           </Stack>
 
@@ -326,9 +391,11 @@ export default function Navbar() {
                     <Typography sx={{ fontSize: 11, color: '#626477' }} noWrap>
                       {user.role === 'super_admin'
                         ? 'Super Administrator'
-                        : user.role === 'satgas'
-                          ? 'Satgas Kampus'
-                          : 'Pelapor Terdaftar'}
+                        : user.role === 'admin'
+                          ? 'Admin Kampus'
+                          : user.role === 'satgas'
+                            ? 'Satgas Kampus'
+                            : 'Pelapor Terdaftar'}
                     </Typography>
                   </Box>
                 </Stack>
@@ -338,9 +405,11 @@ export default function Navbar() {
                   href={
                     user.role === 'super_admin'
                       ? '/admin/dashboard'
-                      : user.role === 'satgas'
-                        ? '/satgas/dashboard'
-                        : '/riwayat'
+                      : user.role === 'admin'
+                        ? '/admin-universitas/satgas'
+                        : user.role === 'satgas'
+                          ? '/satgas/dashboard'
+                          : '/riwayat'
                   }
                   onClick={() => setOpen(false)}
                   fullWidth
@@ -357,9 +426,11 @@ export default function Navbar() {
                 >
                   {user.role === 'super_admin'
                     ? 'Buka Portal Admin'
-                    : user.role === 'satgas'
-                      ? 'Buka Portal Satgas'
-                      : 'Lihat Riwayat Laporan'}
+                    : user.role === 'admin'
+                      ? 'Buka Portal Kampus'
+                      : user.role === 'satgas'
+                        ? 'Buka Portal Satgas'
+                        : 'Lihat Riwayat Laporan'}
                 </Button>
 
                 <Button

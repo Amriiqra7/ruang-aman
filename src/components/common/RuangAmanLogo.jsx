@@ -34,24 +34,25 @@ export function RuangAmanShieldIcon({ width = 34, height = 37, color = '#514B7D'
   );
 }
 
-export default function RuangAmanLogo({ light = false }) {
+// `linked={false}` renders the mark without its own anchor, for places where
+// it sits inside another link or is purely decorative (e.g. a letterhead).
+export default function RuangAmanLogo({ light = false, linked = true, size = 34 }) {
   return (
     <Stack
-      component={Link}
-      href="/"
+      {...(linked ? { component: Link, href: '/' } : {})}
       direction="row"
       spacing={1.25}
       sx={{
         textDecoration: 'none',
         alignItems: 'center',
-        cursor: 'pointer',
+        cursor: linked ? 'pointer' : 'default',
       }}
     >
-      <RuangAmanShieldIcon width={34} height={37} color={light ? '#FFFFFF' : '#514B7D'} />
+      <RuangAmanShieldIcon width={size} height={Math.round(size * 1.09)} color={light ? '#FFFFFF' : '#514B7D'} />
       <Typography
         sx={{
           fontWeight: 700,
-          fontSize: 18,
+          fontSize: Math.max(14, Math.round(size * 0.53)),
           fontFamily: 'var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif',
           color: light ? '#FFFFFF' : '#252538',
           letterSpacing: '-0.02em',

@@ -506,3 +506,48 @@ export const DEMO_CHAT_MESSAGES = [
 // Demo data is a fallback for a failed request, never for an empty result:
 // once admin CRUD is live, deleting every row must leave the list empty.
 export const withFallback = (rows, demo) => (Array.isArray(rows) ? rows : demo);
+
+export const DEMO_UNIVERSITIES = [
+  {
+    id: 'uni-demo-1',
+    name: 'Universitas Contoh Nusantara',
+    city: 'Bandung',
+    province: 'Jawa Barat',
+    is_active: true,
+    created_at_iso: '2026-01-12T08:00:00Z',
+  },
+];
+
+export const DEMO_UNIVERSITY_APPLICATIONS = [
+  {
+    id: 'una-demo-1',
+    university_name: 'Institut Contoh Teknologi',
+    city: 'Surabaya',
+    province: 'Jawa Timur',
+    contact_name: 'Rani Kusuma',
+    contact_email: 'rani@kampus.ac.id',
+    admin_username: 'satgas_ict',
+    admin_email: 'rani@kampus.ac.id',
+    status: 'pending',
+    document_file_name: 'surat-persetujuan.pdf',
+    document_sha256: 'a3f1c2…',
+    notification_status: 'not_sent',
+    created_at_iso: '2026-11-20T09:30:00Z',
+  },
+  {
+    id: 'una-demo-2',
+    university_name: 'Politeknik Contoh Mandiri',
+    city: 'Yogyakarta',
+    province: 'DI Yogyakarta',
+    contact_name: 'Bagas Prakoso',
+    contact_email: 'bagas@kampus.ac.id',
+    admin_username: 'satgas_pcm',
+    admin_email: 'bagas@kampus.ac.id',
+    status: 'approved',
+    document_file_name: 'surat-persetujuan.png',
+    document_sha256: 'b7e2d4…',
+    notification_status: 'sent',
+    review_note: '',
+    created_at_iso: '2026-11-18T11:00:00Z',
+  },
+];

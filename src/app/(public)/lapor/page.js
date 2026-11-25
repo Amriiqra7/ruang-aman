@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
@@ -20,8 +20,9 @@ import { ArrowLeft, CloseCircle, DocumentText, InfoCircle, TickCircle, Lock1, Cl
 import QuietHeader from '@/components/common/QuietHeader';
 import QuickExitButton from '@/components/common/QuickExitButton';
 import ArrowIcon from '@/components/common/ArrowIcon';
-import { reportService } from '@/services/services';
+import { reportService, universityService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
+import { useAuth } from '@/context/AuthContext';
 
 const CATEGORIES = [
   'Pelecehan verbal atau nonfisik',
@@ -50,6 +51,7 @@ const STEPS_META = [
 
 export default function LaporPage() {
   const router = useRouter();
+  const { user } = useAuth();
 
   // Mode: null (selection screen), 'anonim', 'identitas'
   const [reportMode, setReportMode] = useState(null);
@@ -69,10 +71,13 @@ export default function LaporPage() {
     threat: '',  // 'ya', 'tidak', 'belum_yakin'
     repeated: '',// 'ya', 'tidak', 'belum_yakin'
     additionalNotes: '',
+    university_id: '',
     agreement: false,
   });
 
   const [files, setFiles] = useState([]);
+  const [universities, setUniversities] = useState([]);
+  const [reporterType, setReporterType] = useState('korban');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
@@ -81,6 +86,14 @@ export default function LaporPage() {
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+
+  // Only universities approved by Super Admin appear here.
+  useEffect(() => {
+    universityService
+      .list()
+      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+      .catch(() => setUniversities([]));
+  }, []);
 
   const handleFileUpload = (fileList) => {
     const next = [...files, ...Array.from(fileList || [])];
@@ -102,12 +115,18 @@ export default function LaporPage() {
       setError('Harap setujui persetujuan pengiriman laporan.');
       return;
     }
+    // Guests and accounts without an affiliation must name the university.
+    if (!user?.university_id && !formData.university_id) {
+      setError('Pilih universitas tempat kejadian sebelum mengirim laporan.');
+      return;
+    }
 
     setSending(true);
     setError('');
     try {
       const data = new FormData();
       data.append('privacy_mode', reportMode === 'anonim' ? 'anonim' : 'teridentifikasi');
+      data.append('reporter_type', reporterType);
       if (reportMode === 'identitas') {
         data.append('contact_name', formData.name);
         data.append('contact_channel', formData.phone);
@@ -120,6 +139,7 @@ export default function LaporPage() {
       data.append('threat', formData.threat);
       data.append('repeated', formData.repeated);
       data.append('additional_notes', formData.additionalNotes);
+      if (formData.university_id) data.append('university_id', formData.university_id);
 
       files.forEach((f) => data.append('evidence_files', f));
 
@@ -946,6 +966,66 @@ export default function LaporPage() {
                   </Stack>
                 )}
 
+                {/* Saya adalah */}
+                <Box>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                      Kamu adalah
+                    </Typography>
+                    <Box
+                      sx={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: '4px',
+                        bgcolor: '#F2EEFA',
+                        color: '#514B7D',
+                      }}
+                    >
+                      Wajib
+                    </Box>
+                  </Stack>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                    {[
+                      ['korban', 'Penyintas / korban', 'Mengalami langsung kejadian tersebut.'],
+                      ['saksi', 'Saksi', 'Melihat atau mengetahui kejadian.'],
+                    ].map(([value, label, hint]) => {
+                      const active = reporterType === value;
+                      return (
+                        <Box
+                          key={value}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setReporterType(value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setReporterType(value);
+                          }}
+                          sx={{
+                            flex: 1,
+                            p: 1.75,
+                            borderRadius: '12px',
+                            bgcolor: '#FFFFFF',
+                            border: `1px solid ${active ? '#514B7D' : '#E7E3EB'}`,
+                            boxShadow: active ? '0 0 0 3px rgba(81, 75, 125, 0.08)' : 'none',
+                            cursor: 'pointer',
+                            '&:hover': { borderColor: '#C8C4D6' },
+                          }}
+                        >
+                          <Typography
+                            sx={{ fontSize: 13, fontWeight: 700, color: active ? '#514B7D' : '#252538' }}
+                          >
+                            {label}
+                          </Typography>
+                          <Typography sx={{ fontSize: 11.5, color: '#85818C', mt: 0.25 }}>
+                            {hint}
+                          </Typography>
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                </Box>
+
                 {/* Jenis kejadian */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
@@ -1082,6 +1162,65 @@ export default function LaporPage() {
                     />
                   </Box>
                 </Stack>
+
+                {/* Universitas (opsional, dari daftar kampus terverifikasi) */}
+                {universities.length > 0 && (
+                  <Box>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                        Universitas
+                      </Typography>
+                      <Box
+                        sx={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          px: 1,
+                          py: 0.25,
+                          borderRadius: '4px',
+                          bgcolor: user?.university_id ? '#F0EDF5' : '#F2EEFA',
+                          color: '#514B7D',
+                        }}
+                      >
+                        {user?.university_id ? 'Dari akun' : 'Wajib'}
+                      </Box>
+                    </Stack>
+                    <TextField
+                      select
+                      fullWidth
+                      disabled={Boolean(user?.university_id)}
+                      value={user?.university_id || formData.university_id}
+                      onChange={(e) => updateField('university_id', e.target.value)}
+                      helperText={
+                        user?.university_id
+                          ? 'Laporan otomatis masuk ke universitas akunmu.'
+                          : 'Wajib dipilih agar laporan diteruskan ke Satgas kampus yang tepat.'
+                      }
+                      slotProps={{
+                        select: {
+                          displayEmpty: true,
+                          renderValue: (val) =>
+                            universities.find((u) => u.id === val)?.name || (
+                              <span style={{ color: '#85818C' }}>Pilih universitas</span>
+                            ),
+                        },
+                      }}
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          bgcolor: '#FFFFFF',
+                          borderRadius: '10px',
+                          '& fieldset': { borderColor: '#E7E3EB' },
+                        },
+                      }}
+                    >
+                      <MenuItem value="">Pilih universitas</MenuItem>
+                      {universities.map((u) => (
+                        <MenuItem key={u.id} value={u.id}>
+                          {u.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Box>
+                )}
 
                 {/* Checkbox Card */}
                 <Box

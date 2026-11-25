@@ -16,7 +16,7 @@ import { ArrowLeft, TickCircle, AttachCircle, Send2 } from 'iconsax-react';
 import RuangAmanLogo from '@/components/common/RuangAmanLogo';
 import QuickExitButton from '@/components/common/QuickExitButton';
 import { useAuth } from '@/context/AuthContext';
-import { chatService, vaultService } from '@/services/services';
+import { chatService } from '@/services/services';
 
 const fmtTime = (iso) =>
   iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -38,6 +38,14 @@ const normalize = (data) => {
       alias: m.sender_alias || (m.sender_role === 'satgas' ? 'Petugas Pendamping' : 'Kamu'),
       text: m.message ?? m.text ?? '',
       at: m.created_at_iso || m.created_at || null,
+      attachment: m.attachment_url
+        ? {
+            url: m.attachment_url,
+            name: m.attachment_name || 'Lampiran',
+            mime: m.attachment_mime_type || '',
+            size: m.attachment_size || 0,
+          }
+        : null,
     }))
     .sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
 };
@@ -197,9 +205,9 @@ function ChatContent() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  const sendMessage = async (text) => {
+  const sendMessage = async (text, attachment) => {
     const body = text.trim();
-    if (!body || sending) return false;
+    if ((!body && !attachment) || sending) return false;
     setSending(true);
     setError('');
     try {
@@ -209,6 +217,7 @@ function ChatContent() {
         sender_role: 'pelapor',
         sender_alias: user?.display_name || user?.username || 'Kamu',
         message: body,
+        ...(attachment ? { attachment } : {}),
       });
       setInputText('');
       await load(true);
@@ -233,26 +242,20 @@ function ChatContent() {
     }
   };
 
-  // No chat-attachment endpoint exists yet; the vault is the project's file
-  // channel, so the upload lands in the brankas and its key is sent in-message.
+  // The backend uploads the file to Cloudinary (or /uploads) and returns
+  // attachment_url metadata, so the file rides along with the message.
   const handleAttach = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || uploading) return;
+    if (!file || uploading || sending) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Ukuran lampiran maksimal 10 MB.');
+      return;
+    }
     setUploading(true);
     setError('');
-    try {
-      const fd = new FormData();
-      fd.append('evidence_file', file);
-      const res = await vaultService.upload(fd);
-      const vault = res?.data || res;
-      const key = vault?.vault_key ? ` · kunci brankas ${vault.vault_key}` : '';
-      await sendMessage(`Lampiran: ${file.name}${key}`);
-    } catch (err) {
-      setError(err?.message || 'Berkas belum dapat diunggah.');
-    } finally {
-      setUploading(false);
-    }
+    await sendMessage(inputText || '', file);
+    setUploading(false);
   };
 
   if (!ready) {
@@ -502,7 +505,7 @@ function ChatContent() {
                     {/* Message Bubble */}
                     <Box
                       sx={{
-                        p: 2,
+                        p: msg.attachment && !msg.text ? 1 : 2,
                         borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                         bgcolor: isUser ? '#514B7D' : '#F5F3F7',
                         color: isUser ? '#FFFFFF' : '#252538',
@@ -514,6 +517,49 @@ function ChatContent() {
                         whiteSpace: 'pre-line',
                       }}
                     >
+                      {msg.attachment?.mime?.startsWith('image/') ? (
+                        <Box
+                          component="a"
+                          href={msg.attachment.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          sx={{ display: 'block' }}
+                        >
+                          <Box
+                            component="img"
+                            src={msg.attachment.url}
+                            alt={msg.attachment.name}
+                            sx={{
+                              display: 'block',
+                              maxWidth: 260,
+                              width: '100%',
+                              borderRadius: '12px',
+                              mb: msg.text ? 1.25 : 0,
+                            }}
+                          />
+                        </Box>
+                      ) : msg.attachment ? (
+                        <Box
+                          component="a"
+                          href={msg.attachment.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            color: isUser ? '#FFFFFF' : '#514B7D',
+                            textDecoration: 'none',
+                            fontWeight: 600,
+                            fontSize: 12.5,
+                            mb: msg.text ? 1 : 0,
+                            '&:hover': { textDecoration: 'underline' },
+                          }}
+                        >
+                          <AttachCircle size={16} variant="Linear" />
+                          {msg.attachment.name}
+                        </Box>
+                      ) : null}
                       {msg.text}
                     </Box>
 

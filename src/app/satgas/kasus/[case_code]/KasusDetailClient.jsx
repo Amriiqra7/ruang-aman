@@ -180,7 +180,7 @@ export default function KasusDetailClient({ initialCaseCode }) {
       satgasService.addNote({
         case_code: caseCode,
         note: internalNote.trim(),
-        verification_flag: verificationFlag,
+        verification_flag: verificationFlag ? 'VALID' : 'UNVERIFIED',
       }),
       { loading: 'Menyimpan catatan…', success: 'Catatan internal tersimpan.' }
     );
@@ -543,6 +543,34 @@ export default function KasusDetailClient({ initialCaseCode }) {
                         lineHeight: 1.55,
                       }}
                     >
+                      {m.attachment_url &&
+                        (m.attachment_mime_type?.startsWith('image/') ? (
+                          <Box
+                            component="img"
+                            src={m.attachment_url}
+                            alt={m.attachment_name || 'Lampiran'}
+                            sx={{ display: 'block', maxWidth: 240, width: '100%', borderRadius: '6px', mb: m.message ? 1 : 0 }}
+                          />
+                        ) : (
+                          <Box
+                            component="a"
+                            href={m.attachment_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            sx={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 0.75,
+                              color: 'inherit',
+                              fontWeight: 600,
+                              textDecoration: 'underline',
+                              mb: m.message ? 0.75 : 0,
+                            }}
+                          >
+                            <DocumentDownload size={14} variant="Linear" />
+                            {m.attachment_name || 'Lampiran'}
+                          </Box>
+                        ))}
                       {m.message}
                     </Box>
                   </Box>
