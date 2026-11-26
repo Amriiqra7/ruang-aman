@@ -12,6 +12,12 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Typography from '@mui/material/Typography';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import { Maximize } from 'iconsax-react';
+import Slider from '@mui/material/Slider';
 import { withToast } from '@/services/toastAction';
 import MapPicker from './MapPicker';
 import {
@@ -35,6 +41,11 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
   const [areas, setAreas] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [campusArea, setCampusArea] = useState(null);
+  // A point's area may never exceed the campus radius; fall back to 500 m when
+  // the campus profile has no radius.
+  const maxAreaRadius = Math.max(50, Math.round(Number(campusArea?.radius) || 500));
+  const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
     if (!needsUniversity) return;
@@ -43,6 +54,38 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
   }, [service, needsUniversity]);
+
+  // New location starts at the campus point the admin registered, and the map
+  // only allows picking inside that campus radius.
+  useEffect(() => {
+    if (needsUniversity) return;
+    service
+      .university()
+      .then((res) => {
+        const uni = res?.data || res;
+        if (!uni) return;
+        const lat = uni.latitude;
+        const lng = uni.longitude;
+        const rad = uni.radius;
+        const area =
+          lat != null && lng != null && rad
+            ? { latitude: Number(lat), longitude: Number(lng), radius: Number(rad) }
+            : null;
+        setCampusArea(area);
+        // Keep the chosen area inside the campus bound as soon as it is known.
+        if (area) {
+          setForm((f) =>
+            f ? { ...f, areaRadius: String(Math.min(Number(f.areaRadius) || 120, area.radius)) } : f
+          );
+        }
+        setForm((f) =>
+          f && lat != null && lng != null
+            ? { ...f, latitude: Number(lat).toFixed(6), longitude: Number(lng).toFixed(6) }
+            : f
+        );
+      })
+      .catch(() => {});
+  }, [service, needsUniversity, isEdit]);
 
   // Regions already registered for this campus. The API scopes the list to the
   // caller's university, so no other campus ever appears on this map.
@@ -71,6 +114,8 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
           longitude: row.longitude ?? '',
           description: row.description || '',
           university_id: row.university_id || '',
+          // Restore the stored radius so editing keeps the same area size.
+          areaRadius: row.radius != null ? String(row.radius) : '120',
         });
       })
       .catch((e) => {
@@ -93,6 +138,8 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
       description: form.description.trim() || undefined,
       ...(form.latitude !== '' ? { latitude: Number(form.latitude) } : {}),
       ...(form.longitude !== '' ? { longitude: Number(form.longitude) } : {}),
+      // Radius goes with the point: it is the area the heat map groups around it.
+      ...(form.areaRadius ? { radius: Number(form.areaRadius) } : {}),
       ...(needsUniversity && form.university_id ? { university_id: form.university_id } : {}),
     };
 
@@ -158,11 +205,23 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
               label="Titik lokasi"
               hint="Klik peta untuk menaruh penanda. Koordinat terisi otomatis."
             >
+              <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 1 }}>
+                <Button
+                  size="small"
+                  onClick={() => setMapOpen(true)}
+                  startIcon={<Maximize size={14} variant="Linear" />}
+                  sx={{ ...secondaryBtnSx, py: 0.4, px: 1.25, fontSize: '0.75rem' }}
+                >
+                  Perbesar peta
+                </Button>
+              </Stack>
               <MapPicker
                 latitude={form.latitude}
                 longitude={form.longitude}
                 areas={areas}
                 activeId={locationId}
+                radius={Number(form.areaRadius) || 120}
+                campusArea={campusArea}
                 onPick={(lat, lng) =>
                   setForm((f) => ({
                     ...f,
@@ -171,6 +230,20 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
                   }))
                 }
               />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, mt: 1.5 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: C.ink, minWidth: 150 }}>
+                  Area titik {Number(form.areaRadius) || 120} m
+                </Typography>
+                <Slider
+                  min={50}
+                  max={maxAreaRadius}
+                  step={10}
+                  value={Number(form.areaRadius) || 120}
+                  onChange={(_, v) => setForm((f) => ({ ...f, areaRadius: String(v) }))}
+                  aria-label="Radius area titik"
+                  sx={{ flex: 1 }}
+                />
+              </Stack>
             </LabeledField>
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -224,6 +297,56 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
           </Stack>
         </Box>
       </SurfaceCard>
+
+      {/* Same picker, larger, so a long campus radius is easy to place. */}
+      <Dialog
+        open={mapOpen}
+        onClose={() => setMapOpen(false)}
+        fullWidth
+        maxWidth="lg"
+        slotProps={{ paper: { sx: { borderRadius: '12px' } } }}
+      >
+        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: C.ink }}>
+          Pilih titik lokasi
+        </DialogTitle>
+        <DialogContent>
+          <MapPicker
+            latitude={form.latitude}
+            longitude={form.longitude}
+            areas={areas}
+            activeId={locationId}
+            radius={Number(form.areaRadius) || 120}
+            campusArea={campusArea}
+            height={520}
+            onPick={(lat, lng) =>
+              setForm((f) => ({
+                ...f,
+                latitude: lat.toFixed(6),
+                longitude: lng.toFixed(6),
+              }))
+            }
+          />
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 2 }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: C.ink, minWidth: 150 }}>
+              Area titik {Number(form.areaRadius) || 120} m
+            </Typography>
+            <Slider
+              min={50}
+              max={maxAreaRadius}
+              step={10}
+              value={Number(form.areaRadius) || 120}
+              onChange={(_, v) => setForm((f) => ({ ...f, areaRadius: String(v) }))}
+              aria-label="Radius area titik"
+              sx={{ flex: 1 }}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setMapOpen(false)} variant="contained" sx={primaryBtnSx}>
+            Selesai
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

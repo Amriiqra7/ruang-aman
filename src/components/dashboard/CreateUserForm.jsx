@@ -101,7 +101,7 @@ export default function CreateUserForm() {
 
       <SurfaceCard>
         <Box component="form" onSubmit={submit}>
-          <Stack spacing={2.25} sx={{ maxWidth: 640 }}>
+          <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <LabeledField label="Peran" sx={{ flex: 1 }}>
                 <FormControl fullWidth>

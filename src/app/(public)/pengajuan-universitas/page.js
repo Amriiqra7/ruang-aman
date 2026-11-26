@@ -7,14 +7,18 @@ import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
+import Slider from '@mui/material/Slider';
+import InputAdornment from '@mui/material/InputAdornment';
+import IconButton from '@mui/material/IconButton';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
 import Divider from '@mui/material/Divider';
-import { ArrowLeft, DocumentDownload, DocumentUpload, TickCircle } from 'iconsax-react';
+import { ArrowLeft, DocumentDownload, DocumentUpload, TickCircle, Eye, EyeSlash } from 'iconsax-react';
 import RuangAmanLogo from '@/components/common/RuangAmanLogo';
 import RegionPicker from '@/components/common/RegionPicker';
 import Field, { fieldSx } from '@/components/common/Field';
 import { universityService } from '@/services/services';
+import MapPicker from '@/components/dashboard/MapPicker';
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -31,7 +35,7 @@ const EMPTY = {
   reason: '',
   latitude: '',
   longitude: '',
-  radius: '',
+  radius: '1000',
 };
 
 // Preview of the letter the campus signs. It mirrors the DOCX template so the
@@ -118,6 +122,7 @@ export default function PengajuanUniversitasPage() {
   const [doc, setDoc] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [result, setResult] = useState(null);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -151,6 +156,8 @@ export default function PengajuanUniversitasPage() {
       return setError('Username admin minimal 3 karakter.');
     if (form.admin_password.length < 6) return setError('Kata sandi minimal 6 karakter.');
     if (!form.admin_name.trim()) return setError('Nama pemegang akun wajib diisi.');
+    if (form.admin_phone.trim().length < 8)
+      return setError('Nomor kontak wajib diisi, minimal 8 karakter.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.admin_email.trim()))
       return setError('Email admin tidak valid.');
     if (!form.reason.trim()) return setError('Alasan pengajuan wajib diisi.');
@@ -335,42 +342,61 @@ export default function PengajuanUniversitasPage() {
                   />
                 </Field>
 
-                {/* Optional campus point and reach; both can be filled later. */}
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <Field label="Latitude" hint="Opsional, antara -90 dan 90." sx={{ flex: 1 }}>
-                    <TextField
-                      fullWidth
-                      type="number"
-                      placeholder="-6.891234"
-                      value={form.latitude}
-                      onChange={set('latitude')}
-                      slotProps={{ input: { 'aria-label': 'Latitude' }, htmlInput: { step: 'any' } }}
-                      sx={fieldSx}
+                {/* Campus point and reach: pick on the map, size with the slider.
+                    The radius is what the heat map uses to draw the campus area. */}
+                <Field
+                  label="Titik dan radius kampus"
+                  hint="Klik peta untuk menaruh pusat kampus, lalu geser radius untuk menentukan luas areanya."
+                >
+                  <Stack spacing={1.5}>
+                    <MapPicker
+                      latitude={form.latitude}
+                      longitude={form.longitude}
+                      radius={Number(form.radius) || 0}
+                      onPick={(lat, lng) =>
+                        setForm((f) => ({
+                          ...f,
+                          latitude: lat.toFixed(6),
+                          longitude: lng.toFixed(6),
+                        }))
+                      }
                     />
-                  </Field>
-                  <Field label="Longitude" hint="Opsional, antara -180 dan 180." sx={{ flex: 1 }}>
-                    <TextField
-                      fullWidth
-                      type="number"
-                      placeholder="112.752100"
-                      value={form.longitude}
-                      onChange={set('longitude')}
-                      slotProps={{ input: { 'aria-label': 'Longitude' }, htmlInput: { step: 'any' } }}
-                      sx={fieldSx}
-                    />
-                  </Field>
-                  <Field label="Radius (m)" hint="Opsional. Jangkauan area kampus." sx={{ width: { sm: 150 } }}>
-                    <TextField
-                      fullWidth
-                      type="number"
-                      placeholder="1000"
-                      value={form.radius}
-                      onChange={set('radius')}
-                      slotProps={{ input: { 'aria-label': 'Radius' }, htmlInput: { min: 0 } }}
-                      sx={fieldSx}
-                    />
-                  </Field>
-                </Stack>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+                      <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#252538', minWidth: 110 }}>
+                        Radius {Number(form.radius) || 0} m
+                      </Typography>
+                      <Slider
+                        min={100}
+                        max={5000}
+                        step={100}
+                        value={Number(form.radius) || 1000}
+                        onChange={(_, v) => setForm((f) => ({ ...f, radius: String(v) }))}
+                        aria-label="Radius kampus"
+                        sx={{ flex: 1 }}
+                      />
+                    </Stack>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                      <Field label="Latitude" sx={{ flex: 1 }}>
+                        <TextField
+                          fullWidth
+                          disabled
+                          placeholder="Terisi dari peta"
+                          value={form.latitude}
+                          sx={fieldSx}
+                        />
+                      </Field>
+                      <Field label="Longitude" sx={{ flex: 1 }}>
+                        <TextField
+                          fullWidth
+                          disabled
+                          placeholder="Terisi dari peta"
+                          value={form.longitude}
+                          sx={fieldSx}
+                        />
+                      </Field>
+                    </Stack>
+                  </Stack>
+                </Field>
 
                 <Field
                   label="Alasan pengajuan"
@@ -409,11 +435,33 @@ export default function PengajuanUniversitasPage() {
                   <Field label="Kata sandi" required hint="Minimal 6 karakter." sx={{ flex: 1 }}>
                     <TextField
                       fullWidth
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       placeholder="Masukkan kata sandi"
                       value={form.admin_password}
                       onChange={set('admin_password')}
-                      slotProps={{ input: { 'aria-label': 'Kata sandi admin' } }}
+                      slotProps={{
+                        input: {
+                          'aria-label': 'Kata sandi admin',
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                size="small"
+                                onClick={() => setShowPassword((v) => !v)}
+                                aria-label={
+                                  showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                                }
+                                sx={{ color: '#85818C' }}
+                              >
+                                {showPassword ? (
+                                  <EyeSlash size={18} variant="Linear" />
+                                ) : (
+                                  <Eye size={18} variant="Linear" />
+                                )}
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
                       sx={fieldSx}
                     />
                   </Field>
@@ -448,7 +496,7 @@ export default function PengajuanUniversitasPage() {
                   </Field>
                 </Stack>
 
-                <Field label="Nomor kontak" hint="Opsional.">
+                <Field label="Nomor kontak" required hint="Dipakai admin kampus; minimal 8 karakter.">
                   <TextField
                     fullWidth
                     placeholder="08xxxxxxxxxx"

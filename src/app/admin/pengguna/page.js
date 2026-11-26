@@ -9,7 +9,7 @@ import Button from '@mui/material/Button';
 import Avatar from '@mui/material/Avatar';
 import Alert from '@mui/material/Alert';
 import Skeleton from '@mui/material/Skeleton';
-import Switch from '@mui/material/Switch';
+import IosSwitch from '@/components/dashboard/IosSwitch';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -286,17 +286,11 @@ export default function PenggunaPage() {
                         {u.created_at_iso ? formatDate(u.created_at_iso) : '—'}
                       </TableCell>
                       <TableCell sx={{ ...tableBodyCellSx, textAlign: 'right' }}>
-                        <Switch
+                        <IosSwitch
                           checked={active}
                           onChange={() => setPendingToggle(u)}
-                          size="small"
+                          color={C.emerald}
                           slotProps={{ input: { 'aria-label': `Ubah akses @${u.username}` } }}
-                          sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': { color: C.emerald },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                              backgroundColor: C.emerald,
-                            },
-                          }}
                         />
                       </TableCell>
                     </TableRow>

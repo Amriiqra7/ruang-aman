@@ -106,7 +106,7 @@ export default function CreateUniversityForm() {
 
       <SurfaceCard>
         <Box component="form" onSubmit={submit}>
-          <Stack spacing={2.25} sx={{ maxWidth: 640 }}>
+          <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
             <LabeledField label="Nama universitas">
               <TextField
                 fullWidth

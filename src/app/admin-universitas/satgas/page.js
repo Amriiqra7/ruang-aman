@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -8,11 +9,10 @@ import Button from '@mui/material/Button';
 import Avatar from '@mui/material/Avatar';
 import Alert from '@mui/material/Alert';
 import Skeleton from '@mui/material/Skeleton';
-import Switch from '@mui/material/Switch';
+import IosSwitch from '@/components/dashboard/IosSwitch';
+import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
-import IconButton from '@mui/material/IconButton';
-import Drawer from '@mui/material/Drawer';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -29,7 +29,6 @@ import { withToast } from '@/services/toastAction';
 import {
   C,
   EmptyState,
-  LabeledField,
   StatusDotBadge,
   SurfaceCard,
   actionIconSx,
@@ -40,15 +39,6 @@ import {
   tableHeadCellSx,
 } from '@/components/dashboard/PortalUI';
 
-const EMPTY = {
-  username: '',
-  password: '',
-  display_name: '',
-  email: '',
-  phone: '',
-  unit: '',
-};
-
 const isActive = (u) => u.is_active ?? u.active ?? true;
 
 export default function SatgasKampusPage() {
@@ -56,11 +46,8 @@ export default function SatgasKampusPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [pendingToggle, setPendingToggle] = useState(null);
-  const [editing, setEditing] = useState(null); // {} = new, row = edit
-  const [form, setForm] = useState(EMPTY);
-  const [busy, setBusy] = useState(false);
 
-  const load = () => {
+  useEffect(() => {
     campusAdminService
       .satgas()
       .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
@@ -68,54 +55,7 @@ export default function SatgasKampusPage() {
         setRows([]);
         setError(e.message || 'Gagal memuat akun Satgas.');
       });
-  };
-
-  useEffect(() => {
-    load();
   }, []);
-
-  const openNew = () => {
-    setForm(EMPTY);
-    setEditing({});
-  };
-
-  const openEdit = (row) => {
-    // Username and password are not editable through this endpoint.
-    setForm({ ...EMPTY, ...row, password: '' });
-    setEditing(row);
-  };
-
-  const save = async (e) => {
-    e.preventDefault();
-    const isEdit = Boolean(editing?.id);
-    if (!isEdit) {
-      if (form.username.trim().length < 3) return setError('Username minimal 3 karakter.');
-      if (form.password.length < 6) return setError('Kata sandi minimal 6 karakter.');
-    }
-    setBusy(true);
-    const body = {
-      display_name: form.display_name.trim() || undefined,
-      email: form.email.trim() || undefined,
-      phone: form.phone.trim() || undefined,
-      unit: form.unit.trim() || undefined,
-    };
-    const call = isEdit
-      ? campusAdminService.updateSatgas(editing.id, body)
-      : campusAdminService.createSatgas({
-          ...body,
-          username: form.username.trim(),
-          password: form.password,
-        });
-    const { ok } = await withToast(call, {
-      loading: 'Menyimpan akun Satgas…',
-      success: isEdit ? 'Akun Satgas diperbarui.' : 'Akun Satgas ditambahkan.',
-    });
-    setBusy(false);
-    if (!ok) return;
-    setEditing(null);
-    setForm(EMPTY);
-    load();
-  };
 
   const toggle = async () => {
     if (!pendingToggle) return;
@@ -123,10 +63,15 @@ export default function SatgasKampusPage() {
     const wasActive = isActive(target);
     setPendingToggle(null);
     const { ok } = await withToast(campusAdminService.toggleSatgas(target.id || target.user_id), {
-      loading: 'Mengubah akses akun…',
+      loading: 'Mengubah status akun…',
       success: `Akun @${target.username} ${wasActive ? 'dinonaktifkan' : 'diaktifkan'}.`,
     });
-    if (ok) load();
+    if (!ok) return;
+    setRows((list) =>
+      (list || []).map((u) =>
+        (u.id || u.user_id) === (target.id || target.user_id) ? { ...u, is_active: !wasActive } : u
+      )
+    );
   };
 
   const filtered = useMemo(() => {
@@ -143,8 +88,14 @@ export default function SatgasKampusPage() {
 
   return (
     <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button variant="contained" startIcon={<Add size={16} />} onClick={openNew} sx={primaryBtnSx}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+        <Button
+          component={Link}
+          href="/admin-universitas/satgas/new"
+          variant="contained"
+          startIcon={<Add size={16} />}
+          sx={primaryBtnSx}
+        >
           Tambah Satgas
         </Button>
       </Box>
@@ -177,15 +128,15 @@ export default function SatgasKampusPage() {
         </Box>
 
         {!filtered ? (
-          <Skeleton variant="rectangular" height={260} />
+          <Skeleton variant="rectangular" height={220} />
         ) : filtered.length === 0 ? (
           <EmptyState
             title="Belum ada akun Satgas"
             description="Tambahkan petugas Satgas agar mereka bisa menerima kasus kampus."
           />
         ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table sx={{ minWidth: { xs: 0, sm: 680 } }}>
+          <TableContainer>
+            <Table>
               <TableHead>
                 <TableRow>
                   <TableCell sx={tableHeadCellSx}>Pengguna</TableCell>
@@ -193,7 +144,7 @@ export default function SatgasKampusPage() {
                     Unit
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
-                    Aktif
+                    Status
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, textAlign: 'right' }}>Aksi</TableCell>
                 </TableRow>
@@ -218,7 +169,6 @@ export default function SatgasKampusPage() {
                           </Typography>
                           <Typography sx={{ fontSize: '0.72rem', color: C.meta }} noWrap>
                             @{u.username}
-                            {u.email ? ` · ${u.email}` : ''}
                           </Typography>
                         </Box>
                       </Stack>
@@ -229,28 +179,28 @@ export default function SatgasKampusPage() {
                       {u.unit || '—'}
                     </TableCell>
                     <TableCell sx={{ ...tableBodyCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Switch
-                          size="small"
-                          checked={isActive(u)}
-                          onChange={() => setPendingToggle(u)}
-                          inputProps={{ 'aria-label': `Aktifkan ${u.username}` }}
-                        />
-                        <StatusDotBadge
-                          label={isActive(u) ? 'Aktif' : 'Nonaktif'}
-                          tone={isActive(u) ? 'success' : 'neutral'}
-                        />
-                      </Stack>
+                      <StatusDotBadge
+                        label={isActive(u) ? 'Aktif' : 'Nonaktif'}
+                        tone={isActive(u) ? 'success' : 'neutral'}
+                      />
                     </TableCell>
                     <TableCell sx={{ ...tableBodyCellSx, textAlign: 'right' }}>
-                      <IconButton
-                        size="small"
-                        onClick={() => openEdit(u)}
-                        aria-label={`Ubah ${u.username}`}
-                        sx={actionIconSx(C.plum, C.plumSoft)}
-                      >
-                        <Edit2 size={16} variant="Linear" />
-                      </IconButton>
+                      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
+                        <IosSwitch
+                          checked={isActive(u)}
+                          onChange={() => setPendingToggle(u)}
+                          slotProps={{ input: { 'aria-label': `Ubah status ${u.username}` } }}
+                        />
+                        <IconButton
+                          component={Link}
+                          href={`/admin-universitas/satgas/${u.id || u.user_id}/edit`}
+                          size="small"
+                          aria-label={`Ubah ${u.username}`}
+                          sx={actionIconSx(C.plum, C.plumSoft)}
+                        >
+                          <Edit2 size={16} variant="Linear" />
+                        </IconButton>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -260,111 +210,10 @@ export default function SatgasKampusPage() {
         )}
       </SurfaceCard>
 
-      <Drawer
-        anchor="right"
-        open={Boolean(editing)}
-        onClose={() => setEditing(null)}
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 420 }, boxShadow: 'none' } } }}
-      >
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <Box sx={{ px: 2.5, minHeight: 56, display: 'flex', alignItems: 'center', borderBottom: `1px solid ${C.line}` }}>
-            <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: C.ink }}>
-              {editing?.id ? 'Ubah akun Satgas' : 'Tambah akun Satgas'}
-            </Typography>
-          </Box>
-
-          <Box component="form" onSubmit={save} sx={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-            <Stack spacing={1.75} sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
-              {!editing?.id && (
-                <>
-                  <LabeledField label="Username">
-                    <TextField
-                      fullWidth
-                      size="small"
-                      required
-                      placeholder="satgas_kampus"
-                      value={form.username}
-                      onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
-                      sx={inputSx}
-                    />
-                  </LabeledField>
-                  <LabeledField label="Kata sandi awal">
-                    <TextField
-                      fullWidth
-                      size="small"
-                      type="password"
-                      required
-                      placeholder="Minimal 6 karakter"
-                      value={form.password}
-                      onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                      sx={inputSx}
-                    />
-                  </LabeledField>
-                </>
-              )}
-              <LabeledField label="Nama tampilan">
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={form.display_name}
-                  onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Email">
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Telepon / WhatsApp">
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={form.phone}
-                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Unit / fakultas">
-                <TextField
-                  fullWidth
-                  size="small"
-                  placeholder="Satgas PPKS"
-                  value={form.unit}
-                  onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <Alert severity="info" sx={{ borderRadius: '8px', fontSize: '0.75rem' }}>
-                Afiliasi universitas mengikuti akun adminmu dan tidak dapat dipindahkan dari sini.
-              </Alert>
-            </Stack>
-
-            <Stack
-              direction="row"
-              spacing={1.25}
-              sx={{ px: 2.5, py: 2, borderTop: `1px solid ${C.line}`, justifyContent: 'flex-end' }}
-            >
-              <Button onClick={() => setEditing(null)} sx={secondaryBtnSx}>
-                Batal
-              </Button>
-              <Button type="submit" variant="contained" disabled={busy} sx={primaryBtnSx}>
-                {busy ? 'Menyimpan…' : 'Simpan'}
-              </Button>
-            </Stack>
-          </Box>
-        </Box>
-      </Drawer>
-
       <Dialog
         open={Boolean(pendingToggle)}
         onClose={() => setPendingToggle(null)}
-        slotProps={{ paper: { sx: { borderRadius: '8px', p: 1, maxWidth: 400 } } }}
+        slotProps={{ paper: { sx: { borderRadius: '10px', p: 1, maxWidth: 400 } } }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: '1rem', color: C.ink }}>
           {pendingToggle && isActive(pendingToggle) ? 'Nonaktifkan akun?' : 'Aktifkan akun?'}

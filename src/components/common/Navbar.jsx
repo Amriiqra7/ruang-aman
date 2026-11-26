@@ -16,8 +16,9 @@ import Avatar from '@mui/material/Avatar';
 import Typography from '@mui/material/Typography';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
-import { LogoutCurve, ArrowDown2, SearchStatus, NoteAdd } from 'iconsax-react';
+import { LogoutCurve, ArrowDown2, SearchStatus, NoteAdd, DocumentText } from 'iconsax-react';
 import RuangAmanLogo from './RuangAmanLogo';
 import { useAuth } from '@/context/AuthContext';
 
@@ -33,6 +34,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const { user, logout } = useAuth();
+  // Staff roles work inside their portal; reporting and tracking are not theirs.
+  const isStaff = ['satgas', 'admin', 'super_admin'].includes(user?.role);
 
   const handleLogout = async () => {
     setOpen(false);
@@ -132,21 +135,18 @@ export default function Navbar() {
             }}
           >
             {user ? (
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              // One account dropdown keeps the bar calm: identity first, then
+              // the portal link and logout, instead of three separate buttons.
+              <>
                 <Button
-                  component={Link}
-                  href={
-                    user.role === 'super_admin'
-                      ? '/admin/dashboard'
-                      : user.role === 'admin'
-                        ? '/admin-universitas/satgas'
-                        : user.role === 'satgas'
-                          ? '/satgas/dashboard'
-                          : '/riwayat'
-                  }
+                  onClick={(e) => setMenuAnchor(e.currentTarget)}
+                  endIcon={<ArrowDown2 size={14} variant="Linear" />}
+                  aria-haspopup="true"
+                  aria-expanded={Boolean(menuAnchor)}
                   sx={{
                     height: 40,
-                    px: 1.75,
+                    pl: 0.75,
+                    pr: 1.5,
                     borderRadius: '11px',
                     bgcolor: '#F0EDF5',
                     color: '#514B7D',
@@ -157,38 +157,104 @@ export default function Navbar() {
                     '&:hover': { bgcolor: '#E7E2F0' },
                   }}
                 >
-                  {user.role === 'super_admin'
-                    ? 'Portal Admin'
-                    : user.role === 'admin'
-                      ? 'Portal Kampus'
-                      : user.role === 'satgas'
-                        ? 'Portal Satgas'
-                        : 'Riwayat Laporan'}
+                  <Avatar
+                    sx={{ width: 26, height: 26, fontSize: 12, bgcolor: '#514B7D', mr: 1 }}
+                  >
+                    {(user.display_name || user.username || 'U')[0].toUpperCase()}
+                  </Avatar>
+                  <Box component="span" sx={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {user.display_name || user.username}
+                  </Box>
                 </Button>
-
-                <Button
-                  onClick={handleLogout}
-                  startIcon={<LogoutCurve size={15} variant="Linear" color="#C84B31" />}
-                  sx={{
-                    height: 40,
-                    px: 1.5,
-                    borderRadius: '11px',
-                    bgcolor: '#FFF5F2',
-                    color: '#C84B31',
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    fontFamily: 'var(--font-inter), "Inter", sans-serif',
-                    textTransform: 'none',
-                    border: '1px solid rgba(200, 75, 49, 0.15)',
-                    '&:hover': {
-                      bgcolor: '#FDEAE4',
-                      borderColor: 'rgba(200, 75, 49, 0.3)',
+                <Menu
+                  anchorEl={menuAnchor}
+                  open={Boolean(menuAnchor)}
+                  onClose={() => setMenuAnchor(null)}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        mt: 1,
+                        minWidth: 240,
+                        borderRadius: '12px',
+                        border: '1px solid #E7E3EB',
+                        boxShadow: '0 12px 32px rgba(37, 37, 56, 0.12)',
+                      },
                     },
                   }}
                 >
-                  Keluar
-                </Button>
-              </Stack>
+                  <Box sx={{ px: 2, py: 1.4 }}>
+                    <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 700, color: '#252538' }}>
+                      {user.display_name || user.username}
+                    </Typography>
+                    <Typography noWrap sx={{ fontSize: 11.5, color: '#85818C' }}>
+                      {user.email || (user.username ? `@${user.username}` : '')}
+                    </Typography>
+                  </Box>
+                  <Divider sx={{ borderColor: '#E7E3EB' }} />
+                  <MenuItem
+                    component={Link}
+                    href={
+                      user.role === 'super_admin'
+                        ? '/admin/dashboard'
+                        : user.role === 'admin'
+                          ? '/admin-universitas/satgas'
+                          : user.role === 'satgas'
+                            ? '/satgas/dashboard'
+                            : '/riwayat'
+                    }
+                    onClick={() => setMenuAnchor(null)}
+                    sx={{ fontSize: 13, fontWeight: 600, color: '#252538', py: 1.1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 30, color: '#514B7D' }}>
+                      <DocumentText size={16} variant="Linear" />
+                    </ListItemIcon>
+                    {user.role === 'super_admin'
+                      ? 'Portal Admin'
+                      : user.role === 'admin'
+                        ? 'Portal Kampus'
+                        : user.role === 'satgas'
+                          ? 'Portal Satgas'
+                          : 'Riwayat Laporan'}
+                  </MenuItem>
+                  {!isStaff && (
+                    <>
+                      <MenuItem
+                        component={Link}
+                        href="/lacak"
+                        onClick={() => setMenuAnchor(null)}
+                        sx={{ fontSize: 13, fontWeight: 600, color: '#252538', py: 1.1 }}
+                      >
+                        <ListItemIcon sx={{ minWidth: 30, color: '#514B7D' }}>
+                          <SearchStatus size={16} variant="Linear" />
+                        </ListItemIcon>
+                        Lacak laporan
+                      </MenuItem>
+                      <MenuItem
+                        component={Link}
+                        href="/lapor"
+                        onClick={() => setMenuAnchor(null)}
+                        sx={{ fontSize: 13, fontWeight: 600, color: '#252538', py: 1.1 }}
+                      >
+                        <ListItemIcon sx={{ minWidth: 30, color: '#514B7D' }}>
+                          <NoteAdd size={16} variant="Linear" />
+                        </ListItemIcon>
+                        Mulai melapor
+                      </MenuItem>
+                    </>
+                  )}
+                  <MenuItem
+                    onClick={handleLogout}
+                    sx={{ fontSize: 13, fontWeight: 600, color: '#C84B31', py: 1.1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 30, color: '#C84B31' }}>
+                      <LogoutCurve size={16} variant="Linear" />
+                    </ListItemIcon>
+                    Keluar dari akun
+                  </MenuItem>
+                </Menu>
+              </>
             ) : (
               // Guest: "Mulai Melapor" is the outline dropdown; the solid
               // button is for signing in.
@@ -264,7 +330,7 @@ export default function Navbar() {
               </>
             )}
 
-            {user && (
+            {user && !isStaff && (
               <Button
                 component={Link}
                 href="/lacak"
@@ -292,9 +358,10 @@ export default function Navbar() {
               </Button>
             )}
 
+            {!user && (
             <Button
               component={Link}
-              href={user ? '/lapor' : '/login'}
+              href="/login"
               variant="contained"
               sx={{
                 height: 40,
@@ -314,8 +381,9 @@ export default function Navbar() {
                 },
               }}
             >
-              {user ? 'Mulai Melapor' : 'Masuk'}
+              Masuk
             </Button>
+            )}
           </Stack>
 
           {/* Mobile hamburger menu toggle */}

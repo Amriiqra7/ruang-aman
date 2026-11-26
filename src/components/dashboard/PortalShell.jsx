@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
@@ -36,7 +36,10 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
   const { user, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const pageTitle = titleFor(pathname);
+
+  useEffect(() => setMounted(true), []);
 
   const role = ROLE_LABEL[user?.role] || roleLabel || 'Petugas';
   const name = user?.display_name || user?.username || 'Pengguna';
@@ -230,12 +233,15 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               '&:focus-visible': { outline: `2px solid ${C.plum}`, outlineOffset: 2 },
             }}
           >
+            {/* Rendered only after the session is read on the client, so the
+                server never emits a letter the client will change. */}
             <Avatar
               sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: C.plum, color: '#FFF' }}
+              suppressHydrationWarning
             >
-              {ready && user ? initial : '·'}
+              {mounted && ready && user ? initial : ''}
             </Avatar>
-            {ready && user && (
+            {mounted && ready && user && (
               <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'left', minWidth: 0 }}>
                 <Typography
                   noWrap

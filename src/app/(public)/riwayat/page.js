@@ -40,7 +40,6 @@ function RiwayatContent() {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   const [universities, setUniversities] = useState([]);
-  const [universityId, setUniversityId] = useState(user?.university_id || '');
   const [uniBusy, setUniBusy] = useState(false);
 
   // History lock: 423 from the API means a PIN is needed before the list loads.
@@ -57,21 +56,10 @@ function RiwayatContent() {
       .catch(() => setUniversities([]));
   }, []);
 
-  const saveUniversity = async () => {
-    setUniBusy(true);
-    const { ok, result } = await withToast(authService.updateUniversity(universityId || null), {
-      loading: 'Menyimpan universitas…',
-      success: 'Universitas akun diperbarui.',
-    });
-    setUniBusy(false);
-    if (!ok) return;
-    // Keep the cached session user in sync so /lapor pre-fills the new campus.
-    try {
-      const next = { ...user, university_id: result?.university_id || universityId || null };
-      window.sessionStorage.setItem('ra_user', JSON.stringify(next));
-      window.location.reload();
-    } catch {}
-  };
+  const universityName =
+    universities.find((u) => u.id === user?.university_id)?.name ||
+    user?.university_name ||
+    '';
 
   const handleLogout = async () => {
     await withToast(logout(), { loading: 'Keluar dari sesi…', success: 'Sesi berakhir.' });
@@ -175,29 +163,6 @@ function RiwayatContent() {
           </Typography>
         </Box>
 
-        <Button
-          onClick={handleLogout}
-          variant="outlined"
-          startIcon={<LogoutCurve size={16} variant="Linear" color="#C84B31" />}
-          sx={{
-            alignSelf: { xs: 'flex-start', sm: 'center' },
-            borderRadius: '10px',
-            borderColor: 'rgba(200, 75, 49, 0.25)',
-            color: '#C84B31',
-            bgcolor: '#FFF5F2',
-            fontSize: 13,
-            fontWeight: 600,
-            textTransform: 'none',
-            px: 2,
-            py: 1,
-            '&:hover': {
-              borderColor: 'rgba(200, 75, 49, 0.4)',
-              bgcolor: '#FDEAE4',
-            },
-          }}
-        >
-          Keluar dari Akun
-        </Button>
       </Stack>
 
       {error && (
@@ -300,49 +265,18 @@ function RiwayatContent() {
         </Card>
       )}
 
-      {/* University affiliation for future reports (pelapor/saksi only) */}
-      <Card sx={{ p: 3, mt: 4 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#252538', mb: 0.5 }}>
-          Universitas afiliasi
-        </Typography>
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6, mb: 2 }}>
-          Pilihan ini dipakai otomatis saat kamu melapor berikutnya. Tidak memberi akses ke panel
-          Satgas.
-        </Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
-          <TextField
-            select
-            size="small"
-            sx={{ minWidth: { sm: 280 } }}
-            value={universityId}
-            onChange={(e) => setUniversityId(e.target.value)}
-            slotProps={{
-              select: {
-                displayEmpty: true,
-                renderValue: (val) =>
-                  universities.find((u) => u.id === val)?.name || (
-                    <span style={{ color: '#85818C' }}>Belum terhubung</span>
-                  ),
-              },
-            }}
-          >
-            <MenuItem value="">Tidak terkait universitas tertentu</MenuItem>
-            {universities.map((u) => (
-              <MenuItem key={u.id} value={u.id}>
-                {u.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <Button
-            variant="contained"
-            disabled={uniBusy || universityId === (user?.university_id || '')}
-            onClick={saveUniversity}
-            sx={{ textTransform: 'none', borderRadius: '10px' }}
-          >
-            {uniBusy ? 'Menyimpan…' : 'Simpan universitas'}
-          </Button>
-        </Stack>
-      </Card>
+      {/* Affiliation is shown, not edited: the campus is fixed by the account. */}
+      {universityName && (
+        <Card sx={{ p: 3, mt: 4 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#252538', mb: 0.5 }}>
+            Universitas afiliasi
+          </Typography>
+          <Typography sx={{ fontSize: 14, color: '#252538' }}>{universityName}</Typography>
+          <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.5 }}>
+            Dipakai otomatis saat melapor. Tidak memberi akses ke panel Satgas.
+          </Typography>
+        </Card>
+      )}
 
       {/* Second PIN so a shared device does not reveal the report list. */}
       <Card sx={{ p: 3, mt: 3 }}>

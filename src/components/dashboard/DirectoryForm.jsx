@@ -11,7 +11,7 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import Switch from '@mui/material/Switch';
+import IosSwitch from './IosSwitch';
 import Typography from '@mui/material/Typography';
 import { ArrowLeft } from 'iconsax-react';
 import toast from 'react-hot-toast';
@@ -146,7 +146,7 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
 
       <SurfaceCard>
         <Box component="form" onSubmit={save}>
-          <Stack spacing={2.25} sx={{ maxWidth: 680 }}>
+          <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
             {!lockUniversity && (
               <LabeledField label="Universitas pemilik">
                 <FormControl fullWidth>
@@ -243,13 +243,10 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
 
             <FormControlLabel
               control={
-                <Switch
+                <IosSwitch
                   checked={Boolean(form.is_emergency)}
                   onChange={(e) => setForm((f) => ({ ...f, is_emergency: e.target.checked }))}
-                  sx={{
-                    '& .MuiSwitch-switchBase.Mui-checked': { color: C.rust },
-                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: C.rust },
-                  }}
+                  color={C.rust}
                 />
               }
               label={

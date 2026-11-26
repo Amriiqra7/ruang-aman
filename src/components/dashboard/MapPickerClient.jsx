@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import L from 'leaflet';
-import { MapContainer, TileLayer, Marker, Rectangle, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Rectangle, Circle, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Leaflet's default marker icons point at relative image paths that 404 under
@@ -18,9 +18,30 @@ function buildIcon() {
   });
 }
 
-function ClickHandler({ onPick }) {
+const distanceMeters = (aLat, aLng, bLat, bLng) => {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+
+function ClickHandler({ onPick, campusArea }) {
   useMapEvents({
     click(e) {
+      // With a campus radius the admin may only pick inside that circle.
+      if (campusArea?.radius) {
+        const d = distanceMeters(
+          campusArea.latitude,
+          campusArea.longitude,
+          e.latlng.lat,
+          e.latlng.lng
+        );
+        if (d > campusArea.radius) return;
+      }
       onPick(e.latlng.lat, e.latlng.lng);
     },
   });
@@ -30,6 +51,42 @@ function ClickHandler({ onPick }) {
 // The map is mounted inside a card that may still be growing, so Leaflet can
 // compute a wrong viewport and leave the tile grid blank. Recompute on mount
 // and whenever the container resizes.
+// The map mounts before the campus profile arrives, so its initial center is
+// only a guess. This recenters whenever the campus area or the picked point
+// changes, and fits the circle so the whole campus radius is visible.
+function FitToArea({ campusArea, latitude, longitude }) {
+  const map = useMap();
+
+  useEffect(() => {
+    const hasCampus =
+      campusArea &&
+      Number.isFinite(Number(campusArea.latitude)) &&
+      Number.isFinite(Number(campusArea.longitude));
+
+    if (hasCampus) {
+      const [lat, lng] = [Number(campusArea.latitude), Number(campusArea.longitude)];
+      const meters = Number(campusArea.radius) || 500;
+      // Bounds that contain the campus circle with a little margin.
+      const dLat = (meters * 1.3) / 111320;
+      const dLng = dLat / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+      map.fitBounds(
+        [
+          [lat - dLat, lng - dLng],
+          [lat + dLat, lng + dLng],
+        ],
+        { animate: false }
+      );
+      return;
+    }
+
+    if (Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
+      map.setView([Number(latitude), Number(longitude)], 16, { animate: false });
+    }
+  }, [map, campusArea, latitude, longitude]);
+
+  return null;
+}
+
 function ResizeHandler() {
   const map = useMap();
 
@@ -76,6 +133,8 @@ export default function MapPickerClient({
   height = 280,
   areas = [],
   activeId,
+  radius = 0,
+  campusArea = null,
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -123,8 +182,25 @@ export default function MapPickerClient({
           );
         })}
 
+        {/* Radius reach: the campus area the reports are grouped into. */}
+        {hasPoint && Number(radius) > 0 && (
+          <Circle
+            center={[Number(latitude), Number(longitude)]}
+            radius={Number(radius)}
+            pathOptions={{ color: '#514B7D', weight: 1.5, fillColor: '#514B7D', fillOpacity: 0.1 }}
+          />
+        )}
         {hasPoint && <Marker position={[Number(latitude), Number(longitude)]} icon={markerIcon} />}
-        <ClickHandler onPick={onPick} />
+        {/* Campus boundary: picks outside this circle are ignored. */}
+        {campusArea && (
+          <Circle
+            center={[campusArea.latitude, campusArea.longitude]}
+            radius={campusArea.radius}
+            pathOptions={{ color: '#C84B31', weight: 1.5, dashArray: '6 4', fill: false }}
+          />
+        )}
+        <ClickHandler onPick={onPick} campusArea={campusArea} />
+        <FitToArea campusArea={campusArea} latitude={latitude} longitude={longitude} />
         <ResizeHandler />
       </MapContainer>
     </Box>
