@@ -129,19 +129,25 @@ export default function AdminPengajuanPage() {
   };
 
   const downloadDoc = async (row) => {
-    // Protected endpoint: the file cannot be linked publicly, so fetch it with
-    // the JWT and hand the blob to the browser.
+    // The endpoint accepts the JWT via ?token= and exposes Content-Disposition,
+    // so the real filename comes from the response rather than a guess.
+    const token = getToken();
+    const base =
+      process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
+      "https://ruang-aman-backend.vercel.app";
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "https://ruang-aman-backend.vercel.app"}/api/admin/university-applications/${row.id}/document`,
-        { headers: { Authorization: `Bearer ${getToken()}` } },
+        `${base}/api/superadmin/university-applications/${row.id}/document?token=${encodeURIComponent(token || "")}`,
       );
       if (!res.ok) throw new Error("Dokumen tidak dapat diunduh.");
+      const disposition = res.headers.get("content-disposition") || "";
+      const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+      const fileName = match ? decodeURIComponent(match[1]) : row.document_file_name;
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = row.document_file_name || `dokumen-${row.id}`;
+      a.download = fileName || `dokumen-${row.id}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

@@ -29,6 +29,9 @@ const EMPTY = {
   admin_email: '',
   admin_phone: '',
   reason: '',
+  latitude: '',
+  longitude: '',
+  radius: '',
 };
 
 // Preview of the letter the campus signs. It mirrors the DOCX template so the
@@ -153,6 +156,8 @@ export default function PengajuanUniversitasPage() {
     if (!form.reason.trim()) return setError('Alasan pengajuan wajib diisi.');
     if (Boolean(form.province_id) !== Boolean(form.city_id))
       return setError('Pilih provinsi dan kabupaten/kota sekaligus, atau kosongkan keduanya.');
+    if (Boolean(form.latitude) !== Boolean(form.longitude))
+      return setError('Isi latitude dan longitude sekaligus, atau kosongkan keduanya.');
     if (!doc) return setError('Dokumen persetujuan yang ditandatangani wajib dilampirkan.');
 
     const data = new FormData();
@@ -166,6 +171,10 @@ export default function PengajuanUniversitasPage() {
       admin_email: form.admin_email.trim(),
       admin_phone: form.admin_phone.trim(),
       reason: form.reason.trim(),
+      ...(form.latitude && form.longitude
+        ? { latitude: Number(form.latitude), longitude: Number(form.longitude) }
+        : {}),
+      ...(form.radius ? { radius: Number(form.radius) } : {}),
     };
     Object.entries(payload).forEach(([k, v]) => {
       if (v) data.append(k, v);
@@ -325,6 +334,43 @@ export default function PengajuanUniversitasPage() {
                     }
                   />
                 </Field>
+
+                {/* Optional campus point and reach; both can be filled later. */}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  <Field label="Latitude" hint="Opsional, antara -90 dan 90." sx={{ flex: 1 }}>
+                    <TextField
+                      fullWidth
+                      type="number"
+                      placeholder="-6.891234"
+                      value={form.latitude}
+                      onChange={set('latitude')}
+                      slotProps={{ input: { 'aria-label': 'Latitude' }, htmlInput: { step: 'any' } }}
+                      sx={fieldSx}
+                    />
+                  </Field>
+                  <Field label="Longitude" hint="Opsional, antara -180 dan 180." sx={{ flex: 1 }}>
+                    <TextField
+                      fullWidth
+                      type="number"
+                      placeholder="112.752100"
+                      value={form.longitude}
+                      onChange={set('longitude')}
+                      slotProps={{ input: { 'aria-label': 'Longitude' }, htmlInput: { step: 'any' } }}
+                      sx={fieldSx}
+                    />
+                  </Field>
+                  <Field label="Radius (m)" hint="Opsional. Jangkauan area kampus." sx={{ width: { sm: 150 } }}>
+                    <TextField
+                      fullWidth
+                      type="number"
+                      placeholder="1000"
+                      value={form.radius}
+                      onChange={set('radius')}
+                      slotProps={{ input: { 'aria-label': 'Radius' }, htmlInput: { min: 0 } }}
+                      sx={fieldSx}
+                    />
+                  </Field>
+                </Stack>
 
                 <Field
                   label="Alasan pengajuan"

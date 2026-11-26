@@ -1,6 +1,4 @@
-'use client';
-
-import { cloneElement, isValidElement, Suspense, useId } from 'react';
+import { cloneElement, isValidElement, useId } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -12,29 +10,36 @@ export const C = {
   subtle: '#F6F4FA',
   line: '#E8E5F0',
   hairline: '#F0EDF6',
+  strongLine: '#C8C4D6',
   ink: '#292738',
   muted: '#575366',
   meta: '#78748A',
   plum: '#514B7D',
+  plumHover: '#403B66',
   plumSoft: 'rgba(81, 75, 125, 0.08)',
   rust: '#C62828',
   rustSoft: '#FEF2F2',
+  rustBorder: 'rgba(198, 40, 40, 0.18)',
+  danger: '#C62828',
   emerald: '#15803D',
   emeraldSoft: '#F0FDF4',
+  emeraldBorder: 'rgba(21, 128, 61, 0.18)',
   amber: '#B45309',
   amberSoft: '#FFFBEB',
+  amberBorder: 'rgba(180, 83, 9, 0.18)',
   blue: '#3F6DB3',
   blueSoft: '#E8EFFA',
+  blueBorder: 'rgba(63, 109, 179, 0.18)',
   mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 };
 
 export const inputSx = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: '8px',
-    fontSize: '0.875rem',
+    borderRadius: '6px',
+    fontSize: '0.84rem',
     bgcolor: '#FFFFFF',
     '& fieldset': { borderColor: C.line },
-    '&:hover fieldset': { borderColor: '#CFC9DE' },
+    '&:hover fieldset': { borderColor: C.line },
     '&.Mui-focused fieldset': { borderColor: C.plum },
     // One control height across inputs, selects and filter rows.
     '&:not(.MuiInputBase-multiline)': { height: 44 },
@@ -51,7 +56,7 @@ export const primaryBtnSx = {
   fontWeight: 600,
   px: 2,
   py: 0.9,
-  '&:hover': { bgcolor: '#403B66', boxShadow: 'none' },
+  '&:hover': { bgcolor: C.plumHover, boxShadow: 'none' },
 };
 
 export const secondaryBtnSx = {

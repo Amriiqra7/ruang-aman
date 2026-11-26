@@ -20,7 +20,8 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableContainer from '@mui/material/TableContainer';
 import InputAdornment from '@mui/material/InputAdornment';
-import { SearchNormal1 } from 'iconsax-react';
+import { SearchNormal1, DocumentDownload } from 'iconsax-react';
+import toast from 'react-hot-toast';
 import { formatDate, satgasService } from '@/services/services';
 import {
   C,
@@ -79,6 +80,10 @@ function SatgasDashboardContent() {
   const [tab, setTab] = useState('');
   const [priority, setPriority] = useState('');
   const [category, setCategory] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => {
     satgasService
@@ -86,17 +91,42 @@ function SatgasDashboardContent() {
         status: tab || undefined,
         priority: priority || undefined,
         category: category || undefined,
+        search: query.trim() || undefined,
+        page,
+        limit: 20,
       })
-      .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
+      .then((data) => {
+        // The endpoint returns a pagination envelope, not a bare array.
+        setRows(Array.isArray(data) ? data : data?.data || []);
+        setTotalPages(Number(data?.total_pages) || 1);
+        setTotalItems(Number(data?.total_items) || 0);
+      })
       .catch((e) => {
         setRows([]);
         setError(e.message || 'Gagal memuat daftar kasus.');
       });
-  }, [tab, priority, category]);
+  }, [tab, priority, category, query, page]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Filters reset the page so results do not start on an empty later page.
+  useEffect(() => {
+    setPage(1);
+  }, [tab, priority, category, query]);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      await satgasService.downloadExport(new Date().getFullYear());
+      toast.success('Rekapitulasi CSV diunduh.');
+    } catch (err) {
+      toast.error(err?.message || 'Rekapitulasi tidak dapat diunduh.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const counts = useMemo(() => {
     const list = rows || [];
@@ -115,19 +145,8 @@ function SatgasDashboardContent() {
     };
   }, [rows]);
 
-  const filteredRows = useMemo(() => {
-    if (!rows) return null;
-    const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
-        r.case_code?.toLowerCase().includes(q) ||
-        r.category?.toLowerCase().includes(q) ||
-        r.incident_category?.toLowerCase().includes(q) ||
-        r.campus_area?.toLowerCase().includes(q) ||
-        r.description?.toLowerCase().includes(q)
-    );
-  }, [rows, query]);
+  // The server already applied the search; rows are the page to show as-is.
+  const filteredRows = rows;
 
   const resetFilters = () => {
     setQuery('');
@@ -197,7 +216,7 @@ function SatgasDashboardContent() {
           <TextField
             size="small"
             fullWidth
-            placeholder="Cari kode kasus, kategori, atau area"
+            placeholder="Cari kode kasus, narasi, atau kategori"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             slotProps={{
@@ -211,6 +230,14 @@ function SatgasDashboardContent() {
             }}
             sx={inputSx}
           />
+          <Button
+            onClick={exportCsv}
+            disabled={exporting}
+            startIcon={<DocumentDownload size={16} variant="Linear" />}
+            sx={{ ...secondaryBtnSx, whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            {exporting ? 'Mengunduh…' : 'Ekspor CSV'}
+          </Button>
           <TextField
             select
             size="small"
@@ -367,6 +394,39 @@ function SatgasDashboardContent() {
             </Table>
           </TableContainer>
         )}
+
+        {/* Server pagination: page size is 20, totals come from the envelope. */}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          sx={{
+            alignItems: { sm: 'center' },
+            justifyContent: 'space-between',
+            px: 2,
+            py: 1.5,
+            borderTop: `1px solid ${C.hairline}`,
+          }}
+        >
+          <Typography sx={{ fontSize: '0.75rem', color: C.meta }}>
+            {totalItems} kasus · halaman {page} dari {totalPages}
+          </Typography>
+          <Stack direction="row" spacing={1}>
+            <Button
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              sx={{ ...secondaryBtnSx, py: 0.5, px: 1.5, fontSize: '0.78rem' }}
+            >
+              Sebelumnya
+            </Button>
+            <Button
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              sx={{ ...secondaryBtnSx, py: 0.5, px: 1.5, fontSize: '0.78rem' }}
+            >
+              Berikutnya
+            </Button>
+          </Stack>
+        </Stack>
       </SurfaceCard>
     </Box>
   );

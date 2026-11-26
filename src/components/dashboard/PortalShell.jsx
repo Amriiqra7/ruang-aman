@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
@@ -8,9 +8,9 @@ import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import ListItemIcon from '@mui/material/ListItemIcon';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
@@ -20,7 +20,7 @@ import { useAuth } from '@/context/AuthContext';
 import { C } from '@/components/dashboard/PortalUI';
 import { withToast } from '@/services/toastAction';
 import RuangAmanLogo from '@/components/common/RuangAmanLogo';
-import { Breadcrumb, usePageTitle } from './Breadcrumb';
+import { Breadcrumb, titleFor } from './Breadcrumb';
 
 const SIDEBAR_WIDTH = 240;
 
@@ -33,10 +33,10 @@ const ROLE_LABEL = {
 export default function PortalShell({ nav = [], roleLabel, children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
-  const pageTitle = usePageTitle();
+  const pageTitle = titleFor(pathname);
 
   const role = ROLE_LABEL[user?.role] || roleLabel || 'Petugas';
   const name = user?.display_name || user?.username || 'Pengguna';
@@ -158,8 +158,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
       </Drawer>
 
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {/* Bar spans both breakpoints; the account action lives here so it is
-            reachable from every admin page without hunting in the sidebar. */}
         <Box
           component="header"
           sx={{
@@ -184,7 +182,7 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             <HambergerMenu size={20} variant="Linear" />
           </IconButton>
 
-          <Box sx={{ flex: 1 }} />
+          <Box sx={{ minWidth: 0, flex: 1 }} />
 
           <Box
             component={Link}
@@ -193,10 +191,12 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               display: { xs: 'none', sm: 'inline-flex' },
               alignItems: 'center',
               gap: 0.75,
+              flexShrink: 0,
               fontSize: '0.78rem',
               fontWeight: 600,
               color: C.muted,
               textDecoration: 'none',
+              whiteSpace: 'nowrap',
               px: 1.25,
               py: 0.75,
               borderRadius: '8px',
@@ -218,6 +218,7 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               display: 'flex',
               alignItems: 'center',
               gap: 1,
+              flexShrink: 0,
               px: 1,
               py: 0.65,
               border: `1px solid ${C.line}`,
@@ -229,12 +230,17 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               '&:focus-visible': { outline: `2px solid ${C.plum}`, outlineOffset: 2 },
             }}
           >
-            <Avatar sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: C.plum, color: '#FFF' }}>
-              {user ? initial : '·'}
+            <Avatar
+              sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: C.plum, color: '#FFF' }}
+            >
+              {ready && user ? initial : '·'}
             </Avatar>
-            {user && (
+            {ready && user && (
               <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'left', minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: '0.8rem', fontWeight: 600, color: C.ink, lineHeight: 1.2 }}>
+                <Typography
+                  noWrap
+                  sx={{ fontSize: '0.8rem', fontWeight: 600, color: C.ink, lineHeight: 1.2 }}
+                >
                   {name}
                 </Typography>
                 <Typography noWrap sx={{ fontSize: '0.7rem', color: C.meta, lineHeight: 1.2 }}>
@@ -291,27 +297,26 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             py: { xs: 2.5, md: 3.5 },
           }}
         >
-          {/* Breadcrumb and page title sit on the canvas, outside the content
-              card; the card holds only the page's own content. */}
-          <Suspense fallback={<Box sx={{ height: 18, mb: 0.75 }} />}>
-            <Box sx={{ mb: 0.75 }}>
-              <Breadcrumb />
-            </Box>
-            <Typography
-              component="h1"
-              sx={{
-                fontSize: '1.35rem',
-                fontWeight: 700,
-                color: C.ink,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.25,
-                mb: 2.5,
-              }}
-            >
-              {pageTitle}
-            </Typography>
-          </Suspense>
+          <Box sx={{ mb: 0.75 }}>
+            <Breadcrumb pathname={pathname} />
+          </Box>
+          <Typography
+            component="h1"
+            sx={{
+              fontFamily: 'var(--font-plus-jakarta), sans-serif',
+              fontSize: '1.35rem',
+              fontWeight: 700,
+              color: C.ink,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.25,
+              mb: 2.5,
+            }}
+          >
+            {pageTitle}
+          </Typography>
 
+          {/* Every admin page renders inside one content card; pages put their
+              own cards and sections inside it. */}
           <Box
             sx={{
               bgcolor: C.surface,

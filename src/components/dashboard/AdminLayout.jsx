@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { Chart2, People, FolderOpen, Book1, Grid1, Building4, Buildings2 } from 'iconsax-react';
+import { Chart2, People, FolderOpen, Book1, Building4, Buildings2, Grid1 } from 'iconsax-react';
 import RoleGuard from '@/components/common/RoleGuard';
 import PortalShell from '@/components/dashboard/PortalShell';
 

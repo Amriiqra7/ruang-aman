@@ -38,6 +38,8 @@ const normalize = (data) => {
       alias: m.sender_alias || (m.sender_role === 'satgas' ? 'Petugas Pendamping' : 'Kamu'),
       text: m.message ?? m.text ?? '',
       at: m.created_at_iso || m.created_at || null,
+      isRead: Boolean(m.is_read),
+      readAt: m.read_at_iso || null,
       attachment: m.attachment_url
         ? {
             url: m.attachment_url,
@@ -194,12 +196,16 @@ function ChatContent() {
     load();
   }, [load]);
 
-  // Same cadence as the Satgas side.
+  // Live updates over SSE; the 8s poll stays as a fallback for browsers or
+  // proxies that drop the stream.
   useEffect(() => {
-    if (!canLoad) return;
-    const interval = setInterval(() => load(true), 8000);
-    return () => clearInterval(interval);
-  }, [canLoad, load]);
+    if (!canLoad || typeof window === 'undefined' || !window.EventSource) return;
+    const url = chatService.streamUrl({ case_code: caseCode, pin: token ? undefined : pin });
+    const es = new EventSource(url);
+    es.addEventListener('message', () => load(true));
+    es.onerror = () => es.close();
+    return () => es.close();
+  }, [canLoad, caseCode, pin, token, load]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -563,10 +569,18 @@ function ChatContent() {
                       {msg.text}
                     </Box>
 
-                    {/* Read receipt for user messages */}
+                    {/* Receipt reflects the server's is_read, not a guess. */}
                     {isUser && (
                       <Typography sx={{ fontSize: 10.5, color: '#85818C', mt: 0.5, textAlign: 'right' }}>
-                        Terkirim <span style={{ color: '#514B7D', fontWeight: 700 }}>✓✓</span>
+                        {msg.isRead ? (
+                          <>
+                            Dibaca <span style={{ color: '#514B7D', fontWeight: 700 }}>✓✓</span>
+                          </>
+                        ) : (
+                          <>
+                            Terkirim <span style={{ fontWeight: 700 }}>✓</span>
+                          </>
+                        )}
                       </Typography>
                     )}
                   </Box>
@@ -607,7 +621,7 @@ function ChatContent() {
                 ref={fileRef}
                 type="file"
                 hidden
-                accept="image/*,application/pdf"
+                accept="image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/wav,video/mp4,video/webm"
                 onChange={handleAttach}
               />
 

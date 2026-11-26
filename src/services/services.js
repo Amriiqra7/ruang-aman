@@ -1,4 +1,4 @@
-import { api, getApiBaseUrl } from './apiClient';
+import { api, getApiBaseUrl, getToken } from './apiClient';
 import {
   DEMO_DIRECTORY,
   DEMO_ARTICLES,
@@ -8,6 +8,7 @@ import {
   DEMO_CHAT_MESSAGES,
   DEMO_UNIVERSITIES,
   DEMO_UNIVERSITY_APPLICATIONS,
+  DEMO_LOCATIONS,
 } from './demoData';
 
 // In-memory mutables for interactive demo fallback when backend is offline
@@ -18,6 +19,7 @@ let localArticles = [...DEMO_ARTICLES];
 let localChatMessages = [...DEMO_CHAT_MESSAGES];
 let localUniversities = [...DEMO_UNIVERSITIES];
 let localApplications = [...DEMO_UNIVERSITY_APPLICATIONS];
+let localLocations = [...DEMO_LOCATIONS];
 
 const qs = (params) =>
   Object.entries(params || {})
@@ -64,6 +66,15 @@ export const authService = {
       return { success: true, university_id };
     }
   },
+  // Second PIN that locks the report history list on this device.
+  setHistoryLock: async (body) => {
+    try {
+      return await api('/api/auth/profile/history-lock', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true, history_lock_pin_set: body.action !== 'remove' };
+    }
+  },
 };
 
 export const publicService = {
@@ -94,6 +105,16 @@ export const publicService = {
       return filtered;
     }
   },
+  // Campus incident points; used by the report form and the heat map.
+  locations: async (university_id) => {
+    if (!university_id) return [];
+    try {
+      return await api(`/api/locations?university_id=${encodeURIComponent(university_id)}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return [];
+    }
+  },
   // Master wilayah Indonesia. Codes are strings (e.g. province "32", city "3273").
   provinces: async () => {
     try {
@@ -121,9 +142,10 @@ export const publicService = {
       return localArticles.find((a) => a.id === id) || localArticles[0];
     }
   },
-  heatmap: async (k = 5) => {
+  heatmap: async (k = 5, university_id) => {
     try {
-      return await api(`/api/public/heatmap?k=${k}`);
+      const q = university_id ? `&university_id=${encodeURIComponent(university_id)}` : '';
+      return await api(`/api/public/heatmap?k=${k}${q}`);
     } catch {
       return {
         k,
@@ -190,11 +212,24 @@ export const reportService = {
       return { success: true };
     }
   },
-  mine: async () => {
+  mine: async (pin) => {
     try {
-      return await api('/api/reports/my-reports');
-    } catch {
+      // 423 comes back when the history lock is active; the page turns that
+      // into the PIN prompt instead of treating it as an error.
+      return await api(`/api/reports/my-reports${pin ? `?pin=${encodeURIComponent(pin)}` : ''}`, {
+        ...(pin ? { headers: { 'X-History-Lock-PIN': pin } } : {}),
+      });
+    } catch (err) {
+      if (err?.status) throw err;
       return localReports.filter((r) => r.privacy_mode === 'teridentifikasi' || r.contact_name);
+    }
+  },
+  unlockHistory: async (pin) => {
+    try {
+      return await api('/api/reports/my-reports/unlock', { method: 'POST', body: { pin } });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true, unlocked: true, data: localReports };
     }
   },
 };
@@ -260,9 +295,28 @@ export const chatService = {
       return newMsg;
     }
   },
+  // Explicit read receipt; the GET above already marks messages read, this is
+  // for callers that fetched elsewhere.
+  read: async ({ case_code, pin }) => {
+    try {
+      return await api('/api/chat/read', { method: 'POST', body: { case_code, pin } });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true, marked_count: 0 };
+    }
+  },
+  // SSE endpoint. EventSource cannot send headers, so the JWT rides in ?token=.
+  streamUrl: ({ case_code, pin }) => {
+    const params = new URLSearchParams({ case_code });
+    if (pin) params.set('pin', pin);
+    const token = getToken();
+    if (token) params.set('token', token);
+    return `${getApiBaseUrl()}/api/chat/stream?${params.toString()}`;
+  },
 };
 
 export const satgasService = {
+  // Returns the paginated envelope: { data, total_items, total_pages, ... }.
   reports: async (params) => {
     try {
       return await api(`/api/satgas/reports${qs(params) ? `?${qs(params)}` : ''}`);
@@ -280,8 +334,45 @@ export const satgasService = {
           (r.category || r.incident_category || '').toLowerCase().includes(params.category.toLowerCase())
         );
       }
-      return filtered;
+      if (params?.search) {
+        const q = params.search.toLowerCase();
+        filtered = filtered.filter(
+          (r) =>
+            r.case_code?.toLowerCase().includes(q) ||
+            (r.description || '').toLowerCase().includes(q) ||
+            (r.incident_category || '').toLowerCase().includes(q)
+        );
+      }
+      const page = Number(params?.page) || 1;
+      const limit = Number(params?.limit) || 20;
+      return {
+        success: true,
+        count: Math.min(limit, filtered.length),
+        total_items: filtered.length,
+        total_pages: Math.max(1, Math.ceil(filtered.length / limit)),
+        current_page: page,
+        limit,
+        data: filtered.slice((page - 1) * limit, page * limit),
+      };
     }
+  },
+  // Annual compliance CSV. Opened directly so the browser handles the download.
+  exportUrl: (year) => `${getApiBaseUrl()}/api/satgas/reports/export?year=${year}`,
+  downloadExport: async (year) => {
+    const token = getToken();
+    const res = await fetch(`${getApiBaseUrl()}/api/satgas/reports/export?year=${year}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('Rekapitulasi tidak dapat diunduh.');
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = match ? decodeURIComponent(match[1]) : `rekapitulasi_satgas_${year}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
   report: async (code) => {
     try {
@@ -564,6 +655,24 @@ export const superAdminService = {
       return { success: true, data: r };
     }
   },
+
+  // ---- Universitas: detail gabungan (profil + admin + lokasi) ----
+  // Location CRUD moved to the campus admin; the Super Admin only reads the
+  // locations attached to a university here.
+  universityDetail: async (id) => {
+    try {
+      return await api(`/api/superadmin/universities/${id}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return { data: { university: null, admins: [], locations: [] } };
+    }
+  },
+
+  // Verifies the SHA-256 audit chain end to end; no arguments, no local fallback
+  // that could claim a broken chain is intact.
+  verifyAudit: async () => {
+    return await api('/api/superadmin/audit/verify');
+  },
 };
 
 // Admin Universitas namespace. Scope comes from the JWT, so no university_id
@@ -643,6 +752,76 @@ export const campusAdminService = {
       if (err?.status) throw err;
       localDirectory = localDirectory.filter((d) => d.id !== id);
       return { success: true };
+    }
+  },
+
+  // Campus scope comes from the JWT; no university_id is sent.
+  locations: async () => {
+    try {
+      return await api('/api/admin/locations');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localLocations;
+    }
+  },
+  createLocation: async (body) => {
+    try {
+      return await api('/api/admin/locations', { method: 'POST', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const row = { id: `loc-${Date.now()}`, ...body };
+      localLocations.unshift(row);
+      return row;
+    }
+  },
+  updateLocation: async (id, body) => {
+    try {
+      return await api(`/api/admin/locations/${id}`, { method: 'PUT', body });
+    } catch (err) {
+      if (err?.status) throw err;
+      const idx = localLocations.findIndex((l) => l.id === id);
+      if (idx !== -1) localLocations[idx] = { ...localLocations[idx], ...body };
+      return localLocations[idx];
+    }
+  },
+  deleteLocation: async (id) => {
+    try {
+      return await api(`/api/admin/locations/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      if (err?.status) throw err;
+      localLocations = localLocations.filter((l) => l.id !== id);
+      return { success: true };
+    }
+  },
+
+  // Own campus profile; the backend reads university_id from the JWT.
+  university: async () => {
+    try {
+      return await api('/api/admin/university');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localUniversities[0] || null;
+    }
+  },
+  // Aggregates for the campus only; scope is taken from the JWT, never a query.
+  stats: async () => {
+    try {
+      return await api('/api/admin/stats');
+    } catch (err) {
+      if (err?.status) throw err;
+      return {
+        success: true,
+        data: {
+          total_reports: localReports.length,
+          status_distribution: {},
+          priority_distribution: {},
+          category_distribution: {},
+          immediate_threat_count: localReports.filter(
+            (r) => r.priority_level === 'Darurat / Kritis'
+          ).length,
+          total_satgas_users: localUsers.filter((u) => u.role === 'satgas').length,
+        },
+      };
     }
   },
 };

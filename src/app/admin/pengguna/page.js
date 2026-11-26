@@ -56,7 +56,7 @@ const ROLE_TONE = {
   saksi: 'warning',
 };
 
-const AVATAR_COLORS = ['#514B7D', '#305F4E', '#3F6DB3', '#9A6A12', '#7A5C8E'];
+const AVATAR_COLORS = ['#4338CA', '#0F766E', '#1D4ED8', '#B45309', '#7C3AED'];
 
 export default function PenggunaPage() {
   const [users, setUsers] = useState(null);

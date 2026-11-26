@@ -20,7 +20,7 @@ import { ArrowLeft, CloseCircle, DocumentText, InfoCircle, TickCircle, Lock1, Cl
 import QuietHeader from '@/components/common/QuietHeader';
 import QuickExitButton from '@/components/common/QuickExitButton';
 import ArrowIcon from '@/components/common/ArrowIcon';
-import { reportService, universityService } from '@/services/services';
+import { publicService, reportService, universityService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import { useAuth } from '@/context/AuthContext';
 
@@ -32,6 +32,8 @@ const CATEGORIES = [
   'Perundungan',
   'Lainnya',
 ];
+
+const TIME_OF_DAY = ['Pagi', 'Siang', 'Sore', 'Malam'];
 
 const TIME_RANGES = [
   'Hari ini',
@@ -72,11 +74,15 @@ export default function LaporPage() {
     repeated: '',// 'ya', 'tidak', 'belum_yakin'
     additionalNotes: '',
     university_id: '',
+    location_id: '',
+    time_of_day_band: '',
+    vault_keys: '',
     agreement: false,
   });
 
   const [files, setFiles] = useState([]);
   const [universities, setUniversities] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [reporterType, setReporterType] = useState('korban');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -94,6 +100,35 @@ export default function LaporPage() {
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
   }, []);
+
+  // Incident points belong to the chosen campus; reload when it changes and
+  // drop a selection that no longer matches.
+  const effectiveUniversity = user?.university_id || formData.university_id;
+
+  useEffect(() => {
+    if (!effectiveUniversity) {
+      setLocations([]);
+      updateField('location_id', '');
+      return;
+    }
+    let alive = true;
+    publicService
+      .locations(effectiveUniversity)
+      .then((data) => {
+        if (!alive) return;
+        const list = Array.isArray(data) ? data : data?.data || [];
+        setLocations(list);
+        setFormData((f) =>
+          f.location_id && !list.some((l) => l.id === f.location_id)
+            ? { ...f, location_id: '' }
+            : f
+        );
+      })
+      .catch(() => alive && setLocations([]));
+    return () => {
+      alive = false;
+    };
+  }, [effectiveUniversity]);
 
   const handleFileUpload = (fileList) => {
     const next = [...files, ...Array.from(fileList || [])];
@@ -140,6 +175,13 @@ export default function LaporPage() {
       data.append('repeated', formData.repeated);
       data.append('additional_notes', formData.additionalNotes);
       if (formData.university_id) data.append('university_id', formData.university_id);
+      if (formData.location_id) data.append('location_id', formData.location_id);
+      if (formData.time_of_day_band) data.append('time_of_day_band', formData.time_of_day_band);
+      const keys = formData.vault_keys
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean);
+      if (keys.length) data.append('vault_keys', keys.join(','));
 
       files.forEach((f) => data.append('evidence_files', f));
 
@@ -1147,21 +1189,115 @@ export default function LaporPage() {
                         Opsional
                       </Box>
                     </Stack>
-                    <TextField
-                      fullWidth
-                      placeholder="Contoh: area kampus"
-                      value={formData.location}
-                      onChange={(e) => updateField('location', e.target.value)}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          bgcolor: '#FFFFFF',
-                          borderRadius: '10px',
-                          '& fieldset': { borderColor: '#E7E3EB' },
-                        },
-                      }}
-                    />
+                    {locations.length > 0 ? (
+                      <TextField
+                        select
+                        fullWidth
+                        value={formData.location_id}
+                        onChange={(e) => {
+                          const picked = locations.find((l) => l.id === e.target.value);
+                          updateField('location_id', e.target.value);
+                          // The backend fills campus_area from the master record,
+                          // so keep the local copy in step for the preview.
+                          if (picked) updateField('location', picked.name);
+                        }}
+                        slotProps={{
+                          select: {
+                            displayEmpty: true,
+                            renderValue: (val) =>
+                              locations.find((l) => l.id === val)?.name || (
+                                <span style={{ color: '#85818C' }}>Pilih lokasi</span>
+                              ),
+                          },
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            bgcolor: '#FFFFFF',
+                            borderRadius: '10px',
+                            '& fieldset': { borderColor: '#E7E3EB' },
+                          },
+                        }}
+                      >
+                        <MenuItem value="">Pilih lokasi</MenuItem>
+                        {locations.map((l) => (
+                          <MenuItem key={l.id} value={l.id}>
+                            {l.name}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    ) : (
+                      <TextField
+                        fullWidth
+                        placeholder="Contoh: area kampus"
+                        value={formData.location}
+                        onChange={(e) => updateField('location', e.target.value)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            bgcolor: '#FFFFFF',
+                            borderRadius: '10px',
+                            '& fieldset': { borderColor: '#E7E3EB' },
+                          },
+                        }}
+                      />
+                    )}
                   </Box>
                 </Stack>
+
+                {/* Bagian hari: dipakai untuk distribusi waktu di peta panas. */}
+                <Box>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                      Waktu kejadian
+                    </Typography>
+                    <Box
+                      sx={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: '4px',
+                        bgcolor: '#F0EDF5',
+                        color: '#514B7D',
+                      }}
+                    >
+                      Opsional
+                    </Box>
+                  </Stack>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                    {TIME_OF_DAY.map((band) => {
+                      const active = formData.time_of_day_band === band;
+                      return (
+                        <Box
+                          key={band}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => updateField('time_of_day_band', active ? '' : band)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              updateField('time_of_day_band', active ? '' : band);
+                            }
+                          }}
+                          sx={{
+                            flex: 1,
+                            textAlign: 'center',
+                            py: 1,
+                            borderRadius: '10px',
+                            border: `1px solid ${active ? '#514B7D' : '#E7E3EB'}`,
+                            bgcolor: active ? '#F0EDF5' : '#FFFFFF',
+                            color: active ? '#514B7D' : '#57586A',
+                            fontSize: 13,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            '&:focus-visible': { outline: '2px solid #514B7D', outlineOffset: 2 },
+                          }}
+                        >
+                          {band}
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                </Box>
 
                 {/* Universitas (opsional, dari daftar kampus terverifikasi) */}
                 {universities.length > 0 && (
@@ -1431,6 +1567,7 @@ export default function LaporPage() {
                     type="file"
                     multiple
                     hidden
+                    accept="image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/wav,video/mp4,video/webm"
                     onChange={(e) => handleFileUpload(e.target.files)}
                   />
                   <Box
@@ -1456,8 +1593,44 @@ export default function LaporPage() {
                     {files.length > 0 ? 'Tambahkan berkas lain' : 'Seret berkas ke sini atau pilih dari perangkat'}
                   </Typography>
                   <Typography sx={{ fontSize: 11.5, color: '#85818C' }}>
-                    PNG, JPG, PDF, DOCX · Maksimal 20 MB per berkas
+                    Gambar, PDF, audio, atau video · Maksimal 20 MB per berkas
                   </Typography>
+                </Box>
+
+                {/* Keys from /brankas link pre-uploaded evidence to this case. */}
+                <Box>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                      Kunci brankas
+                    </Typography>
+                    <Box
+                      sx={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: '4px',
+                        bgcolor: '#F0EDF5',
+                        color: '#514B7D',
+                      }}
+                    >
+                      Opsional
+                    </Box>
+                  </Stack>
+                  <TextField
+                    fullWidth
+                    placeholder="vk_xxxx, vk_yyyy"
+                    value={formData.vault_keys}
+                    onChange={(e) => updateField('vault_keys', e.target.value)}
+                    helperText="Beberapa kunci dipisahkan koma."
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        bgcolor: '#FFFFFF',
+                        borderRadius: '10px',
+                        '& fieldset': { borderColor: '#E7E3EB' },
+                      },
+                    }}
+                  />
                 </Box>
 
                 {/* Uploaded files list */}

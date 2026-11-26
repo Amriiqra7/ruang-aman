@@ -7,6 +7,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import { ArrowRight2, People, Book1, FolderOpen, Warning2 } from 'iconsax-react';
+import Stack from '@mui/material/Stack';
 import { superAdminService, formatDate, publicService } from '@/services/services';
 import { C, SurfaceCard } from '@/components/dashboard/PortalUI';
 
@@ -157,7 +158,12 @@ export default function AdminDashboardPage() {
               value={satgasCount}
               helper={`${adminCount} admin kampus`}
             />
-            <StatCard icon={Book1} label="Artikel terbit" value={articles.length} helper="Pusat Edukasi" />
+            <StatCard
+              icon={Book1}
+              label="Artikel terbit"
+              value={articles.length}
+              helper="Pusat Edukasi"
+            />
             <StatCard
               icon={FolderOpen}
               label="Layanan direktori"

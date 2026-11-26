@@ -1,4 +1,4 @@
-import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans, Inter, JetBrains_Mono } from 'next/font/google';
 import ThemeRegistry from '@/theme/ThemeRegistry';
 import './globals.css';
 
@@ -14,6 +14,13 @@ const inter = Inter({
   display: 'swap',
 });
 
+// Used by the portals for case codes, campus IDs, timestamps and KPI figures.
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
 export const metadata = {
   title: 'Ruang Aman - Setiap Cerita Berhak Didengar',
   description:
@@ -22,7 +29,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${inter.variable}`}>
+    <html lang="id" className={`${jakarta.variable} ${inter.variable} ${mono.variable}`}>
       <body>
         <ThemeRegistry>{children}</ThemeRegistry>
       </body>

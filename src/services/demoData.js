@@ -551,3 +551,24 @@ export const DEMO_UNIVERSITY_APPLICATIONS = [
     created_at_iso: '2026-11-18T11:00:00Z',
   },
 ];
+
+export const DEMO_LOCATIONS = [
+  {
+    id: 'loc-demo-1',
+    university_id: 'uni-demo-1',
+    name: 'Area Parkir Timur Gedung B',
+    latitude: -6.891234,
+    longitude: 107.610567,
+    description: 'Area parkir dekat pos satpam motor',
+    created_at_iso: '2026-11-26T05:00:00Z',
+  },
+  {
+    id: 'loc-demo-2',
+    university_id: 'uni-demo-1',
+    name: 'Perpustakaan Pusat',
+    latitude: -6.8915,
+    longitude: 107.6109,
+    description: 'Lantai 1 dekat lobby utama',
+    created_at_iso: '2026-11-26T05:10:00Z',
+  },
+];

@@ -68,16 +68,33 @@ export default function DaftarPage() {
     setError("");
 
     const trimmedUser = form.username.trim();
-    if (trimmedUser.length < 3) {
-      setError("Nama pengguna minimal 3 karakter.");
+    if (trimmedUser.length < 3 || trimmedUser.length > 50) {
+      setError("Nama pengguna harus 3 sampai 50 karakter.");
       return;
     }
-    if (form.password.length < 6) {
-      setError("Kata sandi minimal 6 karakter demi keamanan akun.");
+    if (form.password.length < 6 || form.password.length > 72) {
+      setError("Kata sandi harus 6 sampai 72 karakter.");
       return;
     }
     if (form.confirm_password && form.password !== form.confirm_password) {
       setError("Konfirmasi kata sandi tidak cocok.");
+      return;
+    }
+    // The backend now requires all six fields.
+    if (!form.display_name.trim()) {
+      setError("Nama tampilan wajib diisi. Nama samaran diperbolehkan.");
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) {
+      setError("Masukkan alamat email yang valid.");
+      return;
+    }
+    if (form.phone.trim().length < 8 || form.phone.trim().length > 20) {
+      setError("Nomor kontak harus 8 sampai 20 karakter.");
+      return;
+    }
+    if (!form.university_id) {
+      setError("Pilih universitasmu.");
       return;
     }
 
@@ -90,10 +107,10 @@ export default function DaftarPage() {
       authService.register({
         username: trimmedUser,
         password: form.password,
-        display_name: form.display_name.trim() || undefined,
-        email: form.email.trim() || undefined,
-        phone: form.phone.trim() || undefined,
-        university_id: form.university_id || undefined,
+        display_name: form.display_name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        university_id: form.university_id,
         role: form.role,
       }),
       { loading: "Membuat akun…", success: "Akun berhasil dibuat." },
@@ -255,9 +272,10 @@ export default function DaftarPage() {
                 />
               </Field>
 
-              <Field label="Nama tampilan" hint="Opsional. Boleh nama samaran atau inisial.">
+              <Field label="Nama tampilan" required hint="Boleh nama samaran atau inisial.">
                 <TextField
                   fullWidth
+                  required
                   placeholder="Masukkan nama tampilan"
                   value={form.display_name}
                   onChange={set('display_name')}
@@ -266,9 +284,10 @@ export default function DaftarPage() {
                 />
               </Field>
 
-              <Field label="Email" hint="Opsional, untuk menerima kabar laporan.">
+              <Field label="Email" required hint="Dipakai untuk menerima kabar laporan.">
                 <TextField
                   fullWidth
+                  required
                   type="email"
                   placeholder="nama@email.com"
                   value={form.email}
@@ -278,9 +297,10 @@ export default function DaftarPage() {
                 />
               </Field>
 
-              <Field label="Nomor WhatsApp / HP" hint="Opsional.">
+              <Field label="Nomor WhatsApp / HP" required hint="8 sampai 20 karakter.">
                 <TextField
                   fullWidth
+                  required
                   placeholder="Masukkan nomor WhatsApp"
                   value={form.phone}
                   onChange={set('phone')}
@@ -291,7 +311,8 @@ export default function DaftarPage() {
 
               <Field
                 label="Kampus"
-                hint="Opsional. Dipakai otomatis saat melapor, tidak memberi akses Satgas."
+                required
+                hint="Dipakai otomatis saat melapor, tidak memberi akses Satgas."
               >
                 <Autocomplete
                   options={universities}

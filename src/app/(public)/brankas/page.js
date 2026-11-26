@@ -75,7 +75,12 @@ export default function BrankasPage() {
             '&:hover': { borderColor: 'primary.main' },
           }}
         >
-          <input type="file" hidden onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          <input
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/wav,video/mp4,video/webm"
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+          />
           <FolderCloud size={34} variant="Bulk" color="#514B7D" />
           <Typography sx={{ fontWeight: 600, mt: 1.5 }}>{file ? file.name : 'Letakkan atau pilih berkas di sini'}</Typography>
           <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.5 }}>Foto, tangkapan layar, atau dokumen. Disimpan terenkripsi.</Typography>

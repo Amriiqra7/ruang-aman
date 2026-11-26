@@ -25,7 +25,15 @@ import {
   secondaryBtnSx,
 } from '@/components/dashboard/PortalUI';
 
-const EMPTY = { name: '', city_id: '', province_id: '', admin_user_id: '' };
+const EMPTY = {
+  name: '',
+  city_id: '',
+  province_id: '',
+  admin_user_id: '',
+  latitude: '',
+  longitude: '',
+  radius: '',
+};
 
 export default function CreateUniversityForm() {
   const router = useRouter();
@@ -52,6 +60,21 @@ export default function CreateUniversityForm() {
     if (Boolean(form.province_id) !== Boolean(form.city_id)) {
       return setError('Pilih provinsi dan kabupaten/kota sekaligus, atau kosongkan keduanya.');
     }
+    // Coordinates are optional, but latitude and longitude must arrive together.
+    if (Boolean(form.latitude) !== Boolean(form.longitude)) {
+      return setError('Isi latitude dan longitude sekaligus, atau kosongkan keduanya.');
+    }
+    const lat = form.latitude === '' ? null : Number(form.latitude);
+    const lng = form.longitude === '' ? null : Number(form.longitude);
+    if (lat !== null && (Number.isNaN(lat) || lat < -90 || lat > 90)) {
+      return setError('Latitude harus antara -90 dan 90.');
+    }
+    if (lng !== null && (Number.isNaN(lng) || lng < -180 || lng > 180)) {
+      return setError('Longitude harus antara -180 dan 180.');
+    }
+    if (form.radius !== '' && (Number.isNaN(Number(form.radius)) || Number(form.radius) < 0)) {
+      return setError('Radius minimal 0 meter.');
+    }
 
     setBusy(true);
     const { ok } = await withToast(
@@ -59,6 +82,8 @@ export default function CreateUniversityForm() {
         name: form.name.trim(),
         admin_user_id: form.admin_user_id,
         ...(form.province_id ? { province_id: form.province_id, city_id: form.city_id } : {}),
+        ...(lat !== null ? { latitude: lat, longitude: lng } : {}),
+        ...(form.radius !== '' ? { radius: Number(form.radius) } : {}),
       }),
       { loading: 'Menambahkan universitas…', success: `Universitas "${form.name.trim()}" ditambahkan.` }
     );
@@ -125,6 +150,43 @@ export default function CreateUniversityForm() {
                 onChange={({ province_id, city_id }) => setForm((f) => ({ ...f, province_id, city_id }))}
               />
             </LabeledField>
+
+            {/* Optional campus point; the campus admin can refine it later. */}
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <LabeledField label="Latitude" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  type="number"
+                  placeholder="-6.891234"
+                  value={form.latitude}
+                  onChange={(e) => setForm((f) => ({ ...f, latitude: e.target.value }))}
+                  slotProps={{ htmlInput: { step: 'any', min: -90, max: 90 } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Longitude" sx={{ flex: 1 }}>
+                <TextField
+                  fullWidth
+                  type="number"
+                  placeholder="107.610567"
+                  value={form.longitude}
+                  onChange={(e) => setForm((f) => ({ ...f, longitude: e.target.value }))}
+                  slotProps={{ htmlInput: { step: 'any', min: -180, max: 180 } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Radius (m)" sx={{ width: { sm: 140 } }}>
+                <TextField
+                  fullWidth
+                  type="number"
+                  placeholder="1000"
+                  value={form.radius}
+                  onChange={(e) => setForm((f) => ({ ...f, radius: e.target.value }))}
+                  slotProps={{ htmlInput: { min: 0 } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Stack>
 
             {error && <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>}
 

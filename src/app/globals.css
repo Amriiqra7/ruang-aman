@@ -25,3 +25,9 @@ svg[fill="none"] path[stroke-width]:not([stroke]) {
 svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   fill: currentColor;
 }
+
+/* Leaflet sits under MUI popovers without these fixes. */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+}

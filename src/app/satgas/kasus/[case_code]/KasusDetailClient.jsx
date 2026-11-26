@@ -573,6 +573,27 @@ export default function KasusDetailClient({ initialCaseCode }) {
                         ))}
                       {m.message}
                     </Box>
+
+                    {/* The GET marks incoming messages read, so this reflects
+                        whether the reporter has opened our reply yet. */}
+                    {isSatgas && (
+                      <Typography
+                        sx={{ fontSize: '0.66rem', color: C.meta, mt: 0.25, textAlign: 'right' }}
+                      >
+                        {m.is_read ? (
+                          <>
+                            Dibaca{' '}
+                            <Box component="span" sx={{ color: C.plum, fontWeight: 700 }}>
+                              ✓✓
+                            </Box>
+                          </>
+                        ) : (
+                          <>
+                            Terkirim <Box component="span" sx={{ fontWeight: 700 }}>✓</Box>
+                          </>
+                        )}
+                      </Typography>
+                    )}
                   </Box>
                 );
               })}

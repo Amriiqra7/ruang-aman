@@ -26,6 +26,8 @@ export default function ReportMockup() {
       <Paper
         elevation={0}
         sx={{
+          // Decorative overlays need room; below md they cover the form card.
+          display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: -14, md: '31px' },
           left: { xs: 0, sm: -15, md: -25 },
@@ -306,6 +308,8 @@ export default function ReportMockup() {
       <Paper
         elevation={0}
         sx={{
+          // Decorative overlays need room; below md they cover the form card.
+          display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: 'auto', md: '213px' },
           bottom: { xs: 70, md: 'auto' },
@@ -367,6 +371,8 @@ export default function ReportMockup() {
       <Paper
         elevation={0}
         sx={{
+          // Decorative overlays need room; below md they cover the form card.
+          display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: 'auto', md: '430px' },
           bottom: { xs: 0, md: 'auto' },
