@@ -1,52 +1,77 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
+import TextField from '@mui/material/TextField';
 import Alert from '@mui/material/Alert';
 import Skeleton from '@mui/material/Skeleton';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
-import Tooltip from '@mui/material/Tooltip';
-import { Add, Edit2, Trash, Location } from 'iconsax-react';
+import Slider from '@mui/material/Slider';
+import { Edit2, Trash, Location, CloseCircle } from 'iconsax-react';
 import { withToast } from '@/services/toastAction';
+import MapPicker from './MapPicker';
 import { FilterSelect } from './FilterSelect';
 import {
   C,
   EmptyState,
+  LabeledField,
   SurfaceCard,
-  actionIconSx,
+  inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-  tableBodyCellSx,
-  tableHeadCellSx,
 } from './PortalUI';
 
-// Shared list for /admin/locations (campus scope) and /admin/locations under
-// super admin (optional university filter).
-export default function LocationManager({ service, basePath, showUniversityFilter = false }) {
+const EMPTY = { name: '', latitude: '', longitude: '', description: '', areaRadius: '120' };
+
+// Split view: the map on the left shows every campus location, the panel on the
+// right lists them and hosts the add/edit form in place of a separate route.
+export default function LocationManager({ service, showUniversityFilter = false }) {
   const [rows, setRows] = useState(null);
   const [universities, setUniversities] = useState([]);
   const [universityFilter, setUniversityFilter] = useState('');
+  const [campusArea, setCampusArea] = useState(null);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null);
 
+  const [panel, setPanel] = useState(null); // { mode: 'view'|'edit'|'new', row }
+  const [form, setForm] = useState(EMPTY);
+  const [busy, setBusy] = useState(false);
+
+  const maxAreaRadius = Math.max(50, Math.round(Number(campusArea?.radius) || 500));
+
   useEffect(() => {
-    if (!showUniversityFilter) return;
+    if (showUniversityFilter) {
+      service
+        .universities()
+        .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+        .catch(() => setUniversities([]));
+      return;
+    }
+    // Campus scope: the profile gives the map centre, the allowed radius and
+    // the bound every location radius must stay under.
     service
-      .universities()
-      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
-      .catch(() => setUniversities([]));
+      .university()
+      .then((res) => {
+        const uni = res?.data || res;
+        if (!uni || uni.latitude == null || uni.longitude == null) return;
+        setCampusArea({
+          latitude: Number(uni.latitude),
+          longitude: Number(uni.longitude),
+          radius: Number(uni.radius) || 500,
+        });
+      })
+      .catch(() => {});
   }, [service, showUniversityFilter]);
 
   const load = () => {
-    const params = showUniversityFilter && universityFilter ? { university_id: universityFilter } : undefined;
+    const params =
+      showUniversityFilter && universityFilter ? { university_id: universityFilter } : undefined;
     service
       .locations(params)
       .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
@@ -60,6 +85,75 @@ export default function LocationManager({ service, basePath, showUniversityFilte
     load();
   }, [universityFilter]);
 
+  const openNew = (lat, lng) => {
+    const startLat = lat ?? campusArea?.latitude;
+    const startLng = lng ?? campusArea?.longitude;
+    setForm({
+      ...EMPTY,
+      latitude: startLat != null ? Number(startLat).toFixed(6) : '',
+      longitude: startLng != null ? Number(startLng).toFixed(6) : '',
+      areaRadius: String(Math.min(120, maxAreaRadius)),
+    });
+    setPanel({ mode: 'new' });
+  };
+
+  const openView = (row) => {
+    setPanel({ mode: 'view', row });
+  };
+
+  const openEdit = (row) => {
+    setForm({
+      name: row.name || '',
+      latitude: row.latitude != null ? Number(row.latitude).toFixed(6) : '',
+      longitude: row.longitude != null ? Number(row.longitude).toFixed(6) : '',
+      description: row.description || '',
+      areaRadius: String(row.radius ?? 120),
+    });
+    setPanel({ mode: 'edit', row });
+  };
+
+  // A click on empty map space starts a new location at that point.
+  const handleMapPick = (lat, lng) => {
+    if (panel?.mode === 'edit' || panel?.mode === 'new') {
+      setForm((f) => ({
+        ...f,
+        latitude: Number(lat).toFixed(6),
+        longitude: Number(lng).toFixed(6),
+      }));
+      return;
+    }
+    openNew(lat, lng);
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return setError('Nama lokasi wajib diisi.');
+    if (!form.latitude || !form.longitude) return setError('Tentukan titik lokasi di peta.');
+    if (campusArea?.radius && Number(form.areaRadius) >= campusArea.radius) {
+      return setError(`Radius lokasi harus lebih kecil dari radius kampus (${campusArea.radius} m).`);
+    }
+    const payload = {
+      name: form.name.trim(),
+      description: form.description.trim() || undefined,
+      latitude: Number(form.latitude),
+      longitude: Number(form.longitude),
+      radius: Number(form.areaRadius),
+    };
+    setBusy(true);
+    const isEdit = panel.mode === 'edit';
+    const call = isEdit
+      ? service.updateLocation(panel.row.id, payload)
+      : service.createLocation(payload);
+    const { ok } = await withToast(call, {
+      loading: 'Menyimpan…',
+      success: isEdit ? 'Lokasi diperbarui.' : 'Lokasi ditambahkan.',
+    });
+    setBusy(false);
+    if (!ok) return;
+    setPanel(null);
+    load();
+  };
+
   const remove = async () => {
     if (!confirm) return;
     const target = confirm;
@@ -68,7 +162,10 @@ export default function LocationManager({ service, basePath, showUniversityFilte
       loading: 'Menghapus lokasi…',
       success: `Lokasi "${target.name}" dihapus.`,
     });
-    if (ok) load();
+    if (ok) {
+      if (panel?.row?.id === target.id) setPanel(null);
+      load();
+    }
   };
 
   const universityName = useMemo(() => {
@@ -76,64 +173,231 @@ export default function LocationManager({ service, basePath, showUniversityFilte
     return (id) => map.get(id) || '—';
   }, [universities]);
 
+  const mapRadius = panel?.mode === 'edit' || panel?.mode === 'new' ? Number(form.areaRadius) || 120 : 0;
+
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'flex-end', mb: 2 }}>
-        {showUniversityFilter && (
-          <FilterSelect
-            value={universityFilter}
-            onChange={setUniversityFilter}
-            label="Universitas"
-            placeholder="Semua universitas"
-            minWidth={220}
-            options={[
-              { value: '', label: 'Semua universitas' },
-              ...universities.map((u) => ({ value: u.id, label: u.name })),
-            ]}
-          />
-        )}
-        <Button
-          component={Link}
-          href={`${basePath}/new`}
-          variant="contained"
-          startIcon={<Add size={16} />}
-          sx={primaryBtnSx}
-        >
-          Tambah lokasi
-        </Button>
-      </Stack>
-
       {error && (
         <Alert severity="info" sx={{ mb: 2, borderRadius: '8px', fontSize: '0.82rem' }}>
           {error}
         </Alert>
       )}
 
-      <SurfaceCard noPadding>
-        {!rows ? (
-          <Skeleton variant="rectangular" height={240} />
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title="Belum ada lokasi kejadian"
-            description="Lokasi ini muncul sebagai pilihan pada formulir pelaporan dan peta panas kampus."
-          />
-        ) : (
-          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
-            <Box component="thead">
-              <Box component="tr">
-                <Box component="th" sx={{ ...tableHeadCellSx, textAlign: 'left' }}>Lokasi</Box>
-                {showUniversityFilter && (
-                  <Box component="th" sx={{ ...tableHeadCellSx, textAlign: 'left' }}>Universitas</Box>
-                )}
-                <Box component="th" sx={{ ...tableHeadCellSx, textAlign: 'left' }}>Koordinat</Box>
-                <Box component="th" sx={{ ...tableHeadCellSx, textAlign: 'right' }}>Aksi</Box>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(340px, 1fr)' },
+          gap: 2.5,
+          alignItems: 'start',
+        }}
+      >
+        {/* Map: whole campus, every location, click to inspect or add. */}
+        <SurfaceCard noPadding>
+          <Box sx={{ p: 2 }}>
+            <MapPicker
+              latitude={panel?.mode === 'view' ? panel.row.latitude : form.latitude}
+              longitude={panel?.mode === 'view' ? panel.row.longitude : form.longitude}
+              radius={mapRadius}
+              areas={rows || []}
+              activeId={panel?.row?.id}
+              campusArea={campusArea}
+              onPick={handleMapPick}
+              onAreaClick={openView}
+              height={520}
+            />
+            <Typography sx={{ fontSize: '0.72rem', color: C.meta, mt: 1 }}>
+              Klik lokasi pada peta untuk melihat detail, atau klik area kosong untuk menambah lokasi
+              baru.
+            </Typography>
+          </Box>
+        </SurfaceCard>
+
+        {/* Right panel: list, detail, or the add/edit form. */}
+        <SurfaceCard
+          title={
+            panel?.mode === 'edit'
+              ? 'Ubah lokasi'
+              : panel?.mode === 'new'
+                ? 'Lokasi baru'
+                : panel?.mode === 'view'
+                  ? 'Detail lokasi'
+                  : 'Lokasi kejadian'
+          }
+          action={
+            <Stack direction="row" spacing={1}>
+              {showUniversityFilter && !panel && (
+                <FilterSelect
+                  value={universityFilter}
+                  onChange={setUniversityFilter}
+                  label="Universitas"
+                  placeholder="Semua universitas"
+                  minWidth={160}
+                  options={[
+                    { value: '', label: 'Semua universitas' },
+                    ...universities.map((u) => ({ value: u.id, label: u.name })),
+                  ]}
+                />
+              )}
+              {panel ? (
+                <Button
+                  onClick={() => setPanel(null)}
+                  startIcon={<CloseCircle size={15} variant="Linear" />}
+                  sx={{ ...secondaryBtnSx, py: 0.5, px: 1.25, fontSize: '0.76rem' }}
+                >
+                  Tutup
+                </Button>
+              ) : null}
+            </Stack>
+          }
+        >
+          {panel?.mode === 'view' && (
+            <Stack spacing={2}>
+              <Box>
+                <Typography sx={{ fontSize: '0.95rem', fontWeight: 700, color: C.ink }}>
+                  {panel.row.name}
+                </Typography>
+                <Typography sx={{ fontSize: '0.8rem', color: C.muted, mt: 0.5 }}>
+                  {panel.row.description || 'Tanpa keterangan'}
+                </Typography>
               </Box>
+              <Stack spacing={1.25}>
+                {[
+                  ['Koordinat', `${Number(panel.row.latitude).toFixed(6)}, ${Number(panel.row.longitude).toFixed(6)}`],
+                  ['Radius', panel.row.radius != null ? `${panel.row.radius} m` : '—'],
+                  ...(showUniversityFilter
+                    ? [['Universitas', universityName(panel.row.university_id)]]
+                    : []),
+                ].map(([label, value]) => (
+                  <Stack key={label} direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
+                    <Typography sx={{ fontSize: '0.75rem', color: C.meta }}>{label}</Typography>
+                    <Typography sx={{ fontSize: '0.8rem', color: C.ink, textAlign: 'right' }}>
+                      {value}
+                    </Typography>
+                  </Stack>
+                ))}
+              </Stack>
+              <Stack direction="row" spacing={1.25}>
+                <Button
+                  onClick={() => openEdit(panel.row)}
+                  startIcon={<Edit2 size={15} variant="Linear" />}
+                  sx={{ ...secondaryBtnSx, flex: 1 }}
+                >
+                  Ubah
+                </Button>
+                <Button
+                  onClick={() => setConfirm(panel.row)}
+                  startIcon={<Trash size={15} variant="Linear" />}
+                  sx={{
+                    ...secondaryBtnSx,
+                    flex: 1,
+                    color: C.rust,
+                    borderColor: C.rustBorder,
+                    '&:hover': { bgcolor: C.rustSoft, borderColor: C.rustBorder },
+                  }}
+                >
+                  Hapus
+                </Button>
+              </Stack>
+            </Stack>
+          )}
+
+          {(panel?.mode === 'edit' || panel?.mode === 'new') && (
+            <Box component="form" onSubmit={save}>
+              <Stack spacing={2}>
+                <LabeledField label="Nama lokasi">
+                  <TextField
+                    fullWidth
+                    required
+                    placeholder="Area Parkir Timur Gedung B"
+                    value={form.name}
+                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                    sx={inputSx}
+                  />
+                </LabeledField>
+                <Stack direction="row" spacing={1.5}>
+                  <LabeledField label="Latitude" sx={{ flex: 1 }}>
+                    <TextField fullWidth disabled value={form.latitude} sx={inputSx} />
+                  </LabeledField>
+                  <LabeledField label="Longitude" sx={{ flex: 1 }}>
+                    <TextField fullWidth disabled value={form.longitude} sx={inputSx} />
+                  </LabeledField>
+                </Stack>
+                <Box>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+                    <Typography sx={{ fontSize: '0.78rem', fontWeight: 600, color: C.ink }}>
+                      Radius area
+                    </Typography>
+                    <Typography sx={{ fontSize: '0.78rem', color: C.muted }}>
+                      {Number(form.areaRadius) || 0} m
+                    </Typography>
+                  </Stack>
+                  <Slider
+                    min={50}
+                    max={maxAreaRadius}
+                    step={10}
+                    value={Number(form.areaRadius) || 120}
+                    onChange={(_, v) => setForm((f) => ({ ...f, areaRadius: String(v) }))}
+                    aria-label="Radius area lokasi"
+                  />
+                  <Typography sx={{ fontSize: '0.7rem', color: C.meta }}>
+                    Maksimal {maxAreaRadius} m, mengikuti radius kampus.
+                  </Typography>
+                </Box>
+                <LabeledField label="Keterangan">
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={2}
+                    placeholder="Patokan yang memudahkan pelapor mengenali lokasi"
+                    value={form.description}
+                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                    sx={inputSx}
+                  />
+                </LabeledField>
+                <Stack direction="row" spacing={1.25}>
+                  <Button onClick={() => setPanel(null)} sx={{ ...secondaryBtnSx, flex: 1 }}>
+                    Batal
+                  </Button>
+                  <Button type="submit" variant="contained" disabled={busy} sx={{ ...primaryBtnSx, flex: 1 }}>
+                    {busy ? 'Menyimpan…' : 'Simpan'}
+                  </Button>
+                </Stack>
+              </Stack>
             </Box>
-            <Box component="tbody">
-              {rows.map((row) => (
-                <Box component="tr" key={row.id} sx={{ '&:hover': { bgcolor: C.subtle } }}>
-                  <Box component="td" sx={tableBodyCellSx}>
-                    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+          )}
+
+          {!panel && (
+            <>
+              {!rows ? (
+                <Skeleton variant="rectangular" height={240} />
+              ) : rows.length === 0 ? (
+                <EmptyState
+                  title="Belum ada lokasi kejadian"
+                  description="Klik peta pada area kosong untuk menambah lokasi pertama kampusmu."
+                />
+              ) : (
+                <Stack spacing={0.75}>
+                  {rows.map((row) => (
+                    <Box
+                      key={row.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openView(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') openView(row);
+                      }}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.25,
+                        p: 1.25,
+                        borderRadius: '8px',
+                        border: `1px solid ${C.hairline}`,
+                        cursor: 'pointer',
+                        '&:hover': { bgcolor: C.subtle, borderColor: C.line },
+                        '&:focus-visible': { outline: `2px solid ${C.plum}`, outlineOffset: 2 },
+                      }}
+                    >
                       <Box
                         sx={{
                           width: 30,
@@ -148,55 +412,23 @@ export default function LocationManager({ service, basePath, showUniversityFilte
                       >
                         <Location size={15} variant="Linear" color="currentColor" />
                       </Box>
-                      <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
                         <Typography sx={{ fontSize: '0.85rem', fontWeight: 600, color: C.ink }} noWrap>
                           {row.name}
                         </Typography>
                         <Typography sx={{ fontSize: '0.72rem', color: C.meta }} noWrap>
+                          {row.radius != null ? `${row.radius} m · ` : ''}
                           {row.description || 'Tanpa keterangan'}
                         </Typography>
                       </Box>
-                    </Stack>
-                  </Box>
-                  {showUniversityFilter && (
-                    <Box component="td" sx={{ ...tableBodyCellSx, color: C.muted }}>
-                      {universityName(row.university_id)}
                     </Box>
-                  )}
-                  <Box component="td" sx={{ ...tableBodyCellSx, color: C.muted, whiteSpace: 'nowrap' }}>
-                    {row.latitude != null && row.longitude != null
-                      ? `${Number(row.latitude).toFixed(5)}, ${Number(row.longitude).toFixed(5)}`
-                      : '—'}
-                  </Box>
-                  <Box component="td" sx={{ ...tableBodyCellSx, textAlign: 'right' }}>
-                    <Stack direction="row" spacing={0.25} sx={{ justifyContent: 'flex-end' }}>
-                      <IconButton
-                        component={Link}
-                        href={`${basePath}/${row.id}/edit`}
-                        size="small"
-                        aria-label={`Ubah ${row.name}`}
-                        sx={actionIconSx(C.plum, C.plumSoft)}
-                      >
-                        <Edit2 size={16} variant="Linear" />
-                      </IconButton>
-                      <Tooltip title="Hapus lokasi">
-                        <IconButton
-                          size="small"
-                          onClick={() => setConfirm(row)}
-                          aria-label={`Hapus ${row.name}`}
-                          sx={actionIconSx(C.rust, C.rustSoft)}
-                        >
-                          <Trash size={16} variant="Linear" />
-                        </IconButton>
-                      </Tooltip>
-                    </Stack>
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          </Box>
-        )}
-      </SurfaceCard>
+                  ))}
+                </Stack>
+              )}
+            </>
+          )}
+        </SurfaceCard>
+      </Box>
 
       <Dialog
         open={Boolean(confirm)}

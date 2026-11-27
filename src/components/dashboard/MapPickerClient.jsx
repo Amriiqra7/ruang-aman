@@ -124,6 +124,7 @@ export default function MapPickerClient({
   activeId,
   radius = 0,
   campusArea = null,
+  onAreaClick,
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -165,6 +166,12 @@ export default function MapPickerClient({
                 weight: active ? 2 : 1,
                 fillColor: '#514B7D',
                 fillOpacity: active ? 0.16 : 0.08,
+              }}
+              // The circle must swallow the click; otherwise the map handler
+              // also fires and opens the new-location form on top of it.
+              bubblingMouseEvents={false}
+              eventHandlers={{
+                click: () => onAreaClick && onAreaClick(area),
               }}
             >
               <Tooltip sticky>
