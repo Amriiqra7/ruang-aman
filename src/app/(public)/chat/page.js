@@ -147,7 +147,10 @@ function AccessGate({ defaultCode, onOpen }) {
 
 function ChatContent() {
   const searchParams = useSearchParams();
-  const caseCodeParam = searchParams.get('case_code') || '';
+  // A missing report code used to arrive as the literal string "undefined"
+  // from a broken link; treat it as absent so no request is fired.
+  const rawCaseCode = searchParams.get('case_code') || '';
+  const caseCodeParam = rawCaseCode === 'undefined' ? '' : rawCaseCode;
   const { user, ready, token } = useAuth();
 
   const [caseCode, setCaseCode] = useState(caseCodeParam);

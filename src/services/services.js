@@ -184,9 +184,11 @@ export const reportService = {
       return { case_code, pin, message: 'Laporan berhasil dibuat (Demo Mode).' };
     }
   },
+  // Public tracking moved to /api/public/track; a wrong PIN answers 400 (not
+  // 401) so a logged-in session is never treated as expired.
   track: async (body) => {
     try {
-      return await api('/api/reports/track', { method: 'POST', body });
+      return await api('/api/public/track', { method: 'POST', body });
     } catch (err) {
       // A real backend answer (wrong PIN, unknown code) must reach the caller.
       if (err?.status) throw err;
@@ -199,6 +201,30 @@ export const reportService = {
         throw notFound;
       }
       return match;
+    }
+  },
+  // Owner tracking for a signed-in reporter/saksi; no PIN needed.
+  trackMine: async (case_code) => {
+    try {
+      return await api('/api/user/track', { method: 'POST', body: { case_code } });
+    } catch (err) {
+      if (err?.status) throw err;
+      const match = localReports.find((r) => r.case_code === case_code);
+      if (!match) {
+        const notFound = new Error('Laporan tidak terhubung dengan akunmu.');
+        notFound.status = 404;
+        throw notFound;
+      }
+      return match;
+    }
+  },
+  // Metadata only: campus affiliation and history-lock state.
+  myReportsInfo: async () => {
+    try {
+      return await api('/api/user/my-reports/info');
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true, university: null, history_locked: false, history_lock_pin_set: false };
     }
   },
   remove: async (body) => {
@@ -678,6 +704,15 @@ export const superAdminService = {
 // Admin Universitas namespace. Scope comes from the JWT, so no university_id
 // is sent; the backend rejects cross-campus access.
 export const campusAdminService = {
+  // Users belonging to this campus; scope comes from the JWT.
+  users: async () => {
+    try {
+      return await api('/api/admin/users');
+    } catch (err) {
+      if (err?.status) throw err;
+      return localUsers;
+    }
+  },
   satgas: async () => {
     try {
       return await api('/api/admin/satgas');

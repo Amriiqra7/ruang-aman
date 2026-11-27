@@ -199,7 +199,7 @@ function LoginFormContent() {
           )}
 
           {/* Login Form */}
-          <Box component="form" onSubmit={submit}>
+          <Box component="form" onSubmit={submit} autoComplete="off">
             <Stack spacing={2.25}>
               <Box>
                 <Typography
@@ -216,6 +216,7 @@ function LoginFormContent() {
                   fullWidth
                   required
                   placeholder="Masukkan nama pengguna atau email"
+                  autoComplete="off"
                   value={form.username}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, username: e.target.value }))
@@ -256,6 +257,7 @@ function LoginFormContent() {
                   required
                   type={show ? "text" : "password"}
                   placeholder="Masukkan kata sandi akunmu"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, password: e.target.value }))

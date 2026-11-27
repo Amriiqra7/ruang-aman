@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
@@ -98,7 +98,6 @@ const buildTimeline = (report) => {
 
 function LacakContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
@@ -108,7 +107,6 @@ function LacakContent() {
   const [report, setReport] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const lastRequestRef = useRef('');
 
   const loadReportData = useCallback(async (caseCode, casePin) => {
     setBusy(true);
@@ -147,21 +145,8 @@ function LacakContent() {
     }
   }, []);
 
-  // Sync params from URL on mount or URL change so refreshing keeps report view.
-  // handleTrack() already fetches before the URL settles; the ref keeps the two
-  // paths from firing the same request (and the same toast) twice.
-  useEffect(() => {
-    const c = searchParams.get('case_code');
-    const p = searchParams.get('pin');
-    if (c) {
-      setCode(c);
-      if (p) setPin(p);
-      const key = `${c}::${p || ''}`;
-      if (lastRequestRef.current === key) return;
-      lastRequestRef.current = key;
-      loadReportData(c, p || '8274 1936');
-    }
-  }, [searchParams, loadReportData]);
+  // Fields are never prefilled from the URL: a refresh must start blank, so
+  // nothing is auto-filled and no tracking attempt is spent on page load.
 
   const handleTrack = async (e) => {
     e?.preventDefault();
@@ -169,10 +154,9 @@ function LacakContent() {
 
     const trimmedCode = code.trim().toUpperCase();
     const trimmedPin = pin.trim();
-    lastRequestRef.current = `${trimmedCode}::${trimmedPin}`;
 
-    // Push params to URL so refreshing doesn't lose state
-    router.replace(`/lacak?case_code=${encodeURIComponent(trimmedCode)}&pin=${encodeURIComponent(trimmedPin)}`, { scroll: false });
+    // Credentials stay in memory only; putting the PIN in the URL would leave
+    // it in browser history.
     await loadReportData(trimmedCode, trimmedPin);
   };
 
@@ -272,7 +256,7 @@ function LacakContent() {
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexShrink: 0 }}>
                   <Button
                     component={Link}
-                    href={`/chat?case_code=${encodeURIComponent(report.case_code)}`}
+                    href={report?.case_code ? `/chat?case_code=${encodeURIComponent(report.case_code)}` : '#'}
                     startIcon={<MessageText size={18} variant="Linear" color="#FFFFFF" />}
                     sx={{
                       bgcolor: '#514B7D',
@@ -561,7 +545,7 @@ function LacakContent() {
                     </Typography>
                     <Button
                       component={Link}
-                      href={`/chat?case_code=${encodeURIComponent(report.case_code)}`}
+                      href={report?.case_code ? `/chat?case_code=${encodeURIComponent(report.case_code)}` : '#'}
                       endIcon={<ArrowIcon width={12} height={12} stroke="#514B7D" />}
                       sx={{
                         p: 0,
@@ -672,6 +656,7 @@ function LacakContent() {
           elevation={0}
           component="form"
           onSubmit={handleTrack}
+          autoComplete="off"
           sx={{
             width: '100%',
             maxWidth: 480,
@@ -723,6 +708,7 @@ function LacakContent() {
               <TextField
                 fullWidth
                 placeholder="Contoh: RA-2508-K7M2"
+                autoComplete="off"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 sx={{
@@ -743,6 +729,7 @@ function LacakContent() {
                 fullWidth
                 type={showPin ? 'text' : 'password'}
                 placeholder="8 digit PIN"
+                autoComplete="new-password"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 slotProps={{

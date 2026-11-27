@@ -30,12 +30,12 @@ const EMPTY = {
   email: '',
   phone: '',
   unit: '',
-  locationId: '',
+  location_id: '',
 };
 
 // Two-column grid, full width. Every field is required except the password
 // when editing. "Unit / fakultas" is driven by the campus location list, and
-// the chosen location is sent as `locationId`.
+// the chosen location is sent as `location_id`.
 export default function SatgasForm() {
   const router = useRouter();
   const params = useParams();
@@ -64,7 +64,7 @@ export default function SatgasForm() {
           ...EMPTY,
           ...row,
           password: '',
-          locationId: row.location_id || row.locationId || '',
+          location_id: row.location_id || '',
           unit: row.unit || '',
         });
       })
@@ -94,7 +94,7 @@ export default function SatgasForm() {
       ['email', form.email],
       ['telepon', form.phone],
       ['unit / fakultas', form.unit],
-      ['lokasi', form.locationId],
+      ['lokasi', form.location_id],
     ].find(([key, value]) => (key === 'username' && isEdit ? false : !String(value || '').trim()));
     if (missing) return setError(`Isian ${missing[0]} wajib diisi.`);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim()))
@@ -109,7 +109,7 @@ export default function SatgasForm() {
       email: form.email.trim(),
       phone: form.phone.trim(),
       unit: form.unit.trim(),
-      locationId: form.locationId,
+      location_id: form.location_id,
     };
     setBusy(true);
     const call = isEdit
@@ -232,16 +232,16 @@ export default function SatgasForm() {
                   options={areas}
                   getOptionLabel={(a) => a.name || ''}
                   isOptionEqualToValue={(o, v) => o.id === v.id}
-                  value={areas.find((a) => a.id === form.locationId) || null}
+                  value={areas.find((a) => a.id === form.location_id) || null}
                   onChange={(_, val) =>
-                    setForm((f) => ({ ...f, locationId: val?.id || '', unit: val?.name || f.unit }))
+                    setForm((f) => ({ ...f, location_id: val?.id || '', unit: val?.name || f.unit }))
                   }
                   noOptionsText="Belum ada lokasi kampus"
                   sx={{ '& .MuiOutlinedInput-root': inputSx['& .MuiOutlinedInput-root'] }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      required={!form.locationId}
+                      required={!form.location_id}
                       placeholder="Pilih unit atau fakultas"
                       slotProps={{
                         ...params.slotProps,

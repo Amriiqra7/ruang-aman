@@ -34,6 +34,9 @@ const EMPTY = {
   phone: '',
   whatsapp: '',
   service_hour: '',
+  service_days: '',
+  service_start_time: '',
+  service_end_time: '',
   description: '',
   is_emergency: false,
   university_id: '',
@@ -102,6 +105,11 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       toast.error('Pilih universitas pemilik layanan ini.');
       return;
     }
+    const hours = [form.service_days, form.service_start_time, form.service_end_time].filter(Boolean);
+    if (hours.length > 0 && hours.length < 3) {
+      toast.error('Isi hari, jam mulai, dan jam selesai sekaligus.');
+      return;
+    }
     if (!form.phone.trim() && !form.whatsapp.trim()) {
       toast.error('Isi minimal satu kontak: Telepon atau WhatsApp.');
       return;
@@ -113,6 +121,13 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       phone: form.phone,
       whatsapp: form.whatsapp,
       service_hour: form.service_hour,
+      ...(form.service_days || form.service_start_time || form.service_end_time
+        ? {
+            service_days: form.service_days,
+            service_start_time: form.service_start_time,
+            service_end_time: form.service_end_time,
+          }
+        : {}),
       description: form.description,
       is_emergency: Boolean(form.is_emergency),
       ...(lockUniversity ? {} : { university_id: form.university_id }),
@@ -219,15 +234,39 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
               </LabeledField>
             </Stack>
 
-            <LabeledField label="Jam operasional">
-              <TextField
-                fullWidth
-                placeholder="Sen-Jum 08.00-16.00 atau 24 jam"
-                value={form.service_hour}
-                onChange={set('service_hour')}
-                sx={inputSx}
-              />
-            </LabeledField>
+            {/* Operating hours are day + start + end; the backend wants all
+                three together or none. */}
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2 }}>
+              <LabeledField label="Hari operasional">
+                <TextField
+                  fullWidth
+                  placeholder="Senin-Jumat"
+                  value={form.service_days}
+                  onChange={set('service_days')}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Jam mulai">
+                <TextField
+                  fullWidth
+                  type="time"
+                  value={form.service_start_time}
+                  onChange={set('service_start_time')}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+              <LabeledField label="Jam selesai">
+                <TextField
+                  fullWidth
+                  type="time"
+                  value={form.service_end_time}
+                  onChange={set('service_end_time')}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Box>
 
             <LabeledField label="Deskripsi">
               <TextField

@@ -330,34 +330,6 @@ export default function Navbar() {
               </>
             )}
 
-            {user && !isStaff && (
-              <Button
-                component={Link}
-                href="/lacak"
-                sx={{
-                  height: 40,
-                  px: 2,
-                  borderRadius: '11px',
-                  bgcolor: '#FFFFFF',
-                  border: '1px solid #DCD8E5',
-                  color: '#514B7D',
-                  fontSize: 13,
-                  fontWeight: 650,
-                  fontFamily: 'var(--font-inter), "Inter", sans-serif',
-                  textTransform: 'none',
-                  whiteSpace: 'nowrap',
-                  boxShadow: 'none',
-                  '&:hover': {
-                    bgcolor: '#F7F4FB',
-                    borderColor: '#514B7D',
-                    boxShadow: 'none',
-                  },
-                }}
-              >
-                Lacak Laporan
-              </Button>
-            )}
-
             {!user && (
             <Button
               component={Link}

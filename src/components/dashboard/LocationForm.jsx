@@ -130,6 +130,11 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
     e.preventDefault();
     setError('');
     if (!form.name.trim()) return setError('Nama lokasi wajib diisi.');
+    if (campusArea?.radius && Number(form.areaRadius) >= campusArea.radius) {
+      return setError(
+        `Radius lokasi harus lebih kecil dari radius kampus (${campusArea.radius} m).`
+      );
+    }
     if (needsUniversity && !isEdit && !form.university_id)
       return setError('Pilih universitas pemilik lokasi.');
 

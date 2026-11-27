@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import L from 'leaflet';
-import { MapContainer, TileLayer, Marker, Rectangle, Circle, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Circle, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Leaflet's default marker icons point at relative image paths that 404 under
@@ -104,17 +104,6 @@ function ResizeHandler() {
   return null;
 }
 
-// One campus location as a square on the map. The API stores a point, not a
-// polygon, so each region is a fixed-size box (~120 m across) around it.
-const AREA_HALF_SIDE = 0.00055;
-
-function areaBounds(lat, lng) {
-  return [
-    [Number(lat) - AREA_HALF_SIDE, Number(lng) - AREA_HALF_SIDE],
-    [Number(lat) + AREA_HALF_SIDE, Number(lng) + AREA_HALF_SIDE],
-  ];
-}
-
 function hasCoords(row) {
   return (
     row?.latitude !== undefined &&
@@ -162,23 +151,27 @@ export default function MapPickerClient({
           detectRetina={false}
         />
 
-        {/* Existing campus regions. The list is already scoped to this campus
-            by the API, so another university's areas never reach the map. */}
+        {/* Existing campus locations, each drawn at its stored radius. The list
+            is already scoped to this campus by the API. */}
         {areas.filter(hasCoords).map((area) => {
           const active = area.id && area.id === activeId;
           return (
-            <Rectangle
+            <Circle
               key={area.id}
-              bounds={areaBounds(area.latitude, area.longitude)}
+              center={[Number(area.latitude), Number(area.longitude)]}
+              radius={Number(area.radius) || 120}
               pathOptions={{
                 color: active ? '#3E3960' : '#514B7D',
                 weight: active ? 2 : 1,
                 fillColor: '#514B7D',
-                fillOpacity: active ? 0.22 : 0.1,
+                fillOpacity: active ? 0.16 : 0.08,
               }}
             >
-              <Tooltip sticky>{area.name}</Tooltip>
-            </Rectangle>
+              <Tooltip sticky>
+                {area.name}
+                {area.radius ? ` · ${area.radius} m` : ''}
+              </Tooltip>
+            </Circle>
           );
         })}
 
