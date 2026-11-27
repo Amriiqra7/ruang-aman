@@ -24,7 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export const NAV_LINKS = [
   { href: '/', label: 'Beranda' },
-  { href: '/direktori', label: 'Layanan Bantuan' },
+  { href: '/direktori', label: 'Layanan Bantuan', requiresAuth: true },
   { href: '/edukasi', label: 'Edukasi' },
 ];
 
@@ -33,9 +33,11 @@ export default function Navbar() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState(null);
-  const { user, logout } = useAuth();
+  const { user, ready, logout } = useAuth();
   // Staff roles work inside their portal; reporting and tracking are not theirs.
   const isStaff = ['satgas', 'admin', 'super_admin'].includes(user?.role);
+  // Links flagged requiresAuth stay out of the bar until the session is read.
+  const links = NAV_LINKS.filter((l) => !l.requiresAuth || (ready && user));
 
   const handleLogout = async () => {
     setOpen(false);
@@ -78,7 +80,7 @@ export default function Navbar() {
               gap: '28px',
             }}
           >
-            {NAV_LINKS.map((link) => {
+            {links.map((link) => {
               const active =
                 link.href === '/'
                   ? pathname === '/'
@@ -384,7 +386,7 @@ export default function Navbar() {
           </Stack>
 
           <Stack spacing={1.5}>
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
               <Button
                 key={link.href}
                 component={Link}

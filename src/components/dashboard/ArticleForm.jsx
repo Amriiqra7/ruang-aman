@@ -14,7 +14,7 @@ import FormControl from '@mui/material/FormControl';
 import Skeleton from '@mui/material/Skeleton';
 import { ArrowLeft } from 'iconsax-react';
 import toast from 'react-hot-toast';
-import { superAdminService, publicService } from '@/services/services';
+import { superAdminService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import {
   C,
@@ -57,11 +57,10 @@ export default function ArticleForm({ articleId }) {
 
   useEffect(() => {
     if (!isEdit) return;
-    publicService
-      .education()
-      .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        const row = list.find((a) => String(a.id) === String(articleId));
+    superAdminService
+      .article(articleId)
+      .then((res) => {
+        const row = res?.data || res;
         if (!row) {
           setError('Artikel tidak ditemukan.');
           setForm(EMPTY);
@@ -76,13 +75,15 @@ export default function ArticleForm({ articleId }) {
       });
   }, [articleId, isEdit]);
 
+  // Registered categories come from the API; the server refuses any other name.
   useEffect(() => {
-    publicService
-      .education()
+    superAdminService
+      .articleCategories()
       .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        const fromRows = [...new Set(list.map((a) => a.category).filter(Boolean))];
-        if (fromRows.length) setCategories(fromRows);
+        const list = (Array.isArray(data) ? data : data?.data || [])
+          .map((c) => (typeof c === 'string' ? c : c?.name))
+          .filter(Boolean);
+        if (list.length) setCategories(list);
       })
       .catch(() => {});
   }, []);

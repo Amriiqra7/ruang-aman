@@ -27,6 +27,7 @@ import {
 
 const EMPTY = {
   name: '',
+  email_domain: '',
   city_id: '',
   province_id: '',
   admin_user_id: '',
@@ -81,6 +82,7 @@ export default function CreateUniversityForm() {
       superAdminService.createUniversity({
         name: form.name.trim(),
         admin_user_id: form.admin_user_id,
+        ...(form.email_domain.trim() ? { email_domain: form.email_domain.trim() } : {}),
         ...(form.province_id ? { province_id: form.province_id, city_id: form.city_id } : {}),
         ...(lat !== null ? { latitude: lat, longitude: lng } : {}),
         ...(form.radius !== '' ? { radius: Number(form.radius) } : {}),
@@ -114,6 +116,19 @@ export default function CreateUniversityForm() {
                 placeholder="Universitas Contoh"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                sx={inputSx}
+              />
+            </LabeledField>
+
+            <LabeledField
+              label="Domain email kampus"
+              hint="Opsional. Domain dasar tanpa @, misalnya ubaya.ac.id. Pelapor wajib mendaftar dengan email berdomain ini."
+            >
+              <TextField
+                fullWidth
+                placeholder="ubaya.ac.id"
+                value={form.email_domain}
+                onChange={(e) => setForm((f) => ({ ...f, email_domain: e.target.value }))}
                 sx={inputSx}
               />
             </LabeledField>

@@ -10,6 +10,7 @@ import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import ReportMockup from "@/components/report/ReportMockup";
 import ArrowIcon from "@/components/common/ArrowIcon";
+import { RESPONSE_TIME } from "@/constants/responseTime";
 
 const VALUE_PROPS = [
   {
@@ -52,7 +53,7 @@ const VALUE_PROPS = [
   },
   {
     title: "Pendampingan yang Terarah",
-    body: "Temukan pilihan dukungan yang sesuai kebutuhan dan keputusanmu.",
+    body: "Ditemani pendamping yang sesuai kebutuhanmu: konselor sebaya, psikolog berlisensi, atau Satgas PPKS kampus.",
     icon: (
       <Box
         component="svg"
@@ -713,6 +714,59 @@ export default function Home() {
                     </Typography>
                   </Stack>
                 ))}
+              </Stack>
+
+              {/* Response-time promise sits with the checklist so a reporter
+                  knows when to expect a first reply before they submit. */}
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{ alignItems: "center", mb: 4 }}
+              >
+                <Box
+                  sx={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    bgcolor: "#EAE7F1",
+                    color: "#514B7D",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Box
+                    component="svg"
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      stroke="#514B7D"
+                      strokeWidth="2"
+                    />
+                    <path
+                      d="M12 7.5V12L15 14"
+                      stroke="#514B7D"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </Box>
+                </Box>
+                <Typography
+                  sx={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "#252538",
+                    fontFamily: 'var(--font-inter), "Inter", sans-serif',
+                  }}
+                >
+                  {RESPONSE_TIME.short}
+                </Typography>
               </Stack>
 
               <Button

@@ -40,11 +40,79 @@ const FAQ = [
   },
 ];
 
-const BANNER_BG_COLORS = ['#EAE7F1', '#EDF4F0', '#FAF0EB'];
+// One visual cue per category, so a card is recognisable before the label is
+// read. Unknown categories (a new admin-created one) fall back to the book.
+const CATEGORY_ICONS = {
+  'Keamanan Digital': { key: 'lock', bg: '#E8EFFA', color: '#3F6DB3' },
+  'Hak dan Perlindungan': { key: 'shield', bg: '#EAE7F1', color: '#514B7D' },
+  'Cara Mendukung Korban': { key: 'heart', bg: '#EDF4F0', color: '#27765C' },
+  'Proses Pelaporan': { key: 'doc', bg: '#FAF0EB', color: '#B45309' },
+  'Mengenali Kekerasan Seksual': { key: 'alert', bg: '#FEF2F2', color: '#C62828' },
+};
+
+function CategoryIcon({ category, size = 56 }) {
+  const tone = CATEGORY_ICONS[category] || { key: 'book', bg: '#EAE7F1', color: '#514B7D' };
+  const c = tone.color;
+  const common = { stroke: c, strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+
+  return (
+    <Box
+      sx={{
+        width: size * 1.55,
+        height: size * 1.55,
+        borderRadius: '50%',
+        bgcolor: 'rgba(255,255,255,0.72)',
+        display: 'grid',
+        placeItems: 'center',
+        position: 'relative',
+        zIndex: 1,
+      }}
+    >
+      {tone.key === 'book' ? (
+        <CardBookIcon color={c} size={size} />
+      ) : (
+        <Box component="svg" width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none">
+          {tone.key === 'lock' && (
+            <>
+              <rect x="4" y="10" width="16" height="11" rx="2.5" {...common} />
+              <path d="M8 10V7a4 4 0 018 0v3" {...common} />
+              <circle cx="12" cy="15.5" r="1.4" fill={c} />
+            </>
+          )}
+          {tone.key === 'shield' && (
+            <>
+              <path d="M12 3l7 2.5v6c0 4-3 7-7 9-4-2-7-5-7-9v-6L12 3z" {...common} />
+              <path d="M9 12l2 2 4-4" {...common} />
+            </>
+          )}
+          {tone.key === 'heart' && (
+            <path
+              d="M12 20s-7-4.3-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.7-7 9-7 9z"
+              {...common}
+            />
+          )}
+          {tone.key === 'doc' && (
+            <>
+              <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z" {...common} />
+              <path d="M14 3v5h5M9 13h6M9 17h4" {...common} />
+            </>
+          )}
+          {tone.key === 'alert' && (
+            <>
+              <path d="M12 3l9 16H3l9-16z" {...common} />
+              <path d="M12 9v5" {...common} />
+              <circle cx="12" cy="16.5" r="1.1" fill={c} />
+            </>
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+}
 
 function CardBookIcon({ color = '#514B7D', size = 52 }) {
   return (
-    <Box component="svg" width={size} height={size} viewBox="0 0 70 70" fill="none">
+    <Box component="svg" width={size * 0.62} height={size * 0.62} viewBox="0 0 70 70" fill="none">
       <path
         d="M35 14.5835V61.2502"
         strokeWidth="4.5"
@@ -339,8 +407,8 @@ export default function EdukasiPage() {
             </Grid>
           )}
 
-          {filtered.map((article, i) => {
-            const bannerBg = BANNER_BG_COLORS[i % BANNER_BG_COLORS.length];
+          {filtered.map((article) => {
+            const tone = CATEGORY_ICONS[article.category] || { bg: '#EAE7F1' };
             return (
               <Grid key={article.id ?? article.title} size={{ xs: 12, sm: 6, md: 4 }}>
                 <Box
@@ -363,7 +431,7 @@ export default function EdukasiPage() {
                   <Box
                     sx={{
                       height: 160,
-                      bgcolor: bannerBg,
+                      bgcolor: tone.bg,
                       position: 'relative',
                       overflow: 'hidden',
                       display: 'flex',
@@ -408,9 +476,9 @@ export default function EdukasiPage() {
                           }}
                         />
 
-                        {/* Centered book icon */}
+                        {/* Category icon in a soft disc, on top of the shapes. */}
                         <Box sx={{ position: 'relative', zIndex: 1 }}>
-                          <CardBookIcon color="#514B7D" size={56} />
+                          <CategoryIcon category={article.category} size={56} />
                         </Box>
                       </>
                     )}

@@ -55,7 +55,16 @@ export default function ArtikelDetailClient({ initialId }) {
         {!article && !error && <Skeleton variant="rounded" height={420} sx={{ borderRadius: 3 }} />}
 
         {article && (
-          <Box component="article" sx={{ bgcolor: '#fff', border: '1px solid rgba(81,75,125,0.12)', borderRadius: 3, p: { xs: 3, md: 5 } }}>
+          <Box
+            component="article"
+            sx={{
+              bgcolor: '#fff',
+              border: '1px solid rgba(81,75,125,0.12)',
+              borderRadius: 3,
+              p: { xs: 3, md: 5 },
+              minWidth: 0,
+            }}
+          >
             <Chip
               icon={<Book1 size={13} variant="Linear" />}
               label={article.category || 'Artikel'}
@@ -102,7 +111,15 @@ export default function ArtikelDetailClient({ initialId }) {
 
             <Divider sx={{ mb: 3 }} />
 
-            <Typography sx={{ whiteSpace: 'pre-wrap', fontSize: 15.5, lineHeight: 1.85 }}>
+            <Typography
+              sx={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                wordBreak: 'break-word',
+                fontSize: 15.5,
+                lineHeight: 1.85,
+              }}
+            >
               {article.content || 'Materi belum tersedia.'}
             </Typography>
           </Box>

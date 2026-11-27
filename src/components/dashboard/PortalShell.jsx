@@ -19,10 +19,24 @@ import { HambergerMenu, LogoutCurve, CloseCircle, ArrowDown2, Grid1 } from 'icon
 import { useAuth } from '@/context/AuthContext';
 import { C } from '@/components/dashboard/PortalUI';
 import { withToast } from '@/services/toastAction';
-import RuangAmanLogo from '@/components/common/RuangAmanLogo';
-import { Breadcrumb, titleFor } from './Breadcrumb';
+import RuangAmanLogo, { RuangAmanShieldIcon } from '@/components/common/RuangAmanLogo';
 
 const SIDEBAR_WIDTH = 240;
+const RAIL_WIDTH = 76;
+
+const FLUSH_ROUTES = new Set(['/admin/dashboard']);
+
+const srOnly = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  p: 0,
+  m: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+};
 
 const ROLE_LABEL = {
   super_admin: 'Super Admin',
@@ -30,11 +44,31 @@ const ROLE_LABEL = {
   satgas: 'Satgas',
 };
 
+const PAGE_TITLE = {
+  dashboard: 'Dashboard',
+  artikel: 'Artikel edukasi',
+  direktori: 'Direktori bantuan',
+  pengguna: 'Pengguna',
+  universitas: 'Universitas',
+  'pengajuan-universitas': 'Pengajuan universitas',
+  satgas: 'Satgas kampus',
+  lokasi: 'Lokasi kejadian',
+  new: 'Baru',
+  edit: 'Ubah',
+};
+
+const titleFor = (pathname) => {
+  const parts = (pathname || '').split('/').filter(Boolean);
+  const last = parts[parts.length - 1];
+  return PAGE_TITLE[last] || last || 'Ringkasan';
+};
+
 export default function PortalShell({ nav = [], roleLabel, children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
   const [mounted, setMounted] = useState(false);
   const pageTitle = titleFor(pathname);
@@ -51,7 +85,7 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
     router.replace('/login');
   };
 
-  const sidebarContent = (
+  const renderSidebar = (isCollapsed) => (
     <Box
       sx={{
         height: '100%',
@@ -59,22 +93,31 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
         flexDirection: 'column',
         bgcolor: C.surface,
         borderRight: `1px solid ${C.line}`,
+        overflow: 'hidden',
       }}
     >
       <Box
         sx={{
           height: 64,
-          px: 2.5,
+          px: isCollapsed ? 1 : 2.5,
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: isCollapsed ? 'center' : 'space-between',
           gap: 1,
           borderBottom: `1px solid ${C.hairline}`,
         }}
       >
-        <Box component={Link} href="/" sx={{ display: 'inline-flex', textDecoration: 'none' }}>
-          <RuangAmanLogo size={24} linked={false} />
+        <Box
+          component={Link}
+          href="/"
+          sx={{ display: 'inline-flex', textDecoration: 'none', minWidth: 0 }}
+        >
+          {isCollapsed ? (
+            <RuangAmanShieldIcon width={24} height={26} />
+          ) : (
+            <RuangAmanLogo size={24} linked={false} />
+          )}
         </Box>
         <IconButton
           onClick={() => setMobileOpen(false)}
@@ -86,7 +129,7 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
         </IconButton>
       </Box>
 
-      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.5, py: 2 }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: isCollapsed ? 1 : 1.5, py: 2 }}>
         <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {nav.map((item) => {
             const active =
@@ -101,10 +144,12 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 aria-current={active ? 'page' : undefined}
+                title={isCollapsed ? item.label : undefined}
                 sx={{
                   borderRadius: '8px',
-                  px: 1.5,
+                  px: isCollapsed ? 0 : 1.5,
                   py: 1,
+                  justifyContent: isCollapsed ? 'center' : 'flex-start',
                   color: active ? C.plum : C.muted,
                   bgcolor: active ? C.plumSoft : 'transparent',
                   '&:hover': {
@@ -114,16 +159,24 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                 }}
               >
                 {Icon && (
-                  <ListItemIcon sx={{ minWidth: 32, color: 'inherit' }}>
+                  <ListItemIcon
+                    sx={{
+                      minWidth: isCollapsed ? 0 : 32,
+                      justifyContent: 'center',
+                      color: 'inherit',
+                    }}
+                  >
                     <Icon size={18} variant={active ? 'Bulk' : 'Linear'} color="currentColor" />
                   </ListItemIcon>
                 )}
-                <ListItemText
-                  primary={item.label}
-                  slotProps={{
-                    primary: { sx: { fontSize: '0.85rem', fontWeight: active ? 600 : 500 } },
-                  }}
-                />
+                {!isCollapsed && (
+                  <ListItemText
+                    primary={item.label}
+                    slotProps={{
+                      primary: { sx: { fontSize: '0.85rem', fontWeight: active ? 600 : 500 } },
+                    }}
+                  />
+                )}
               </ListItemButton>
             );
           })}
@@ -135,20 +188,21 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
   );
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: C.canvas }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: C.canvas, overflowX: 'hidden' }}>
       <Box
         component="aside"
         sx={{
-          width: SIDEBAR_WIDTH,
+          width: collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH,
           flexShrink: 0,
           display: { xs: 'none', md: 'block' },
           position: 'sticky',
           top: 0,
           height: '100vh',
           zIndex: 100,
+          transition: 'width 200ms ease',
         }}
       >
-        {sidebarContent}
+        {renderSidebar(collapsed)}
       </Box>
 
       <Drawer
@@ -157,7 +211,7 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
         sx={{ display: { xs: 'block', md: 'none' } }}
         slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH, boxShadow: 'none' } } }}
       >
-        {sidebarContent}
+        {renderSidebar(false)}
       </Drawer>
 
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -181,6 +235,15 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             onClick={() => setMobileOpen(true)}
             aria-label="Buka menu navigasi"
             sx={{ color: C.ink, ml: -0.5, display: { xs: 'inline-flex', md: 'none' } }}
+          >
+            <HambergerMenu size={20} variant="Linear" />
+          </IconButton>
+          <IconButton
+            size="small"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-label={collapsed ? 'Buka sidebar' : 'Kecilkan sidebar'}
+            aria-expanded={!collapsed}
+            sx={{ color: C.ink, ml: -0.5, display: { xs: 'none', md: 'inline-flex' } }}
           >
             <HambergerMenu size={20} variant="Linear" />
           </IconButton>
@@ -303,33 +366,25 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             py: { xs: 2.5, md: 3.5 },
           }}
         >
-          <Box sx={{ mb: 0.75 }}>
-            <Breadcrumb pathname={pathname} />
-          </Box>
-          <Typography
-            component="h1"
-            sx={{
-              fontFamily: 'var(--font-plus-jakarta), sans-serif',
-              fontSize: '1.35rem',
-              fontWeight: 700,
-              color: C.ink,
-              letterSpacing: '-0.02em',
-              lineHeight: 1.25,
-              mb: 2.5,
-            }}
-          >
+          {/* Page heading stays for screen readers and SEO only; visually the
+              page starts with its content. */}
+          <Typography component="h1" sx={srOnly}>
             {pageTitle}
           </Typography>
 
-          {/* Every admin page renders inside one content card; pages put their
-              own cards and sections inside it. */}
+          {/* Admin pages render inside one content card, except pages that lay
+              out their own full-width sections (the dashboard greeting banner). */}
           <Box
-            sx={{
-              bgcolor: C.surface,
-              border: `1px solid ${C.line}`,
-              borderRadius: '12px',
-              p: { xs: 2, sm: 2.5, md: 3 },
-            }}
+            sx={
+              FLUSH_ROUTES.has(pathname)
+                ? undefined
+                : {
+                    bgcolor: C.surface,
+                    border: `1px solid ${C.line}`,
+                    borderRadius: '12px',
+                    p: { xs: 2, sm: 2.5, md: 3 },
+                  }
+            }
           >
             {children}
           </Box>

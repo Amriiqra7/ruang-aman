@@ -23,6 +23,7 @@ import ArrowIcon from '@/components/common/ArrowIcon';
 import { publicService, reportService, universityService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import { useAuth } from '@/context/AuthContext';
+import { RESPONSE_TIME } from '@/constants/responseTime';
 
 const CATEGORIES = [
   'Pelecehan verbal atau nonfisik',
@@ -276,9 +277,32 @@ export default function LaporPage() {
               Laporanmu telah kami terima.
             </Typography>
 
-            <Typography sx={{ fontSize: 13.5, color: '#626477', lineHeight: 1.6, maxWidth: 480, mx: 'auto', mb: 4 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#626477', lineHeight: 1.6, maxWidth: 480, mx: 'auto', mb: 2 }}>
               Simpan kode laporan dan PIN di tempat yang hanya dapat kamu akses. Keduanya diperlukan untuk melihat perkembangan.
             </Typography>
+
+            {/* Same promise as the home page, taken from one constant. */}
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 1,
+                px: 1.75,
+                py: 0.9,
+                mb: 4,
+                borderRadius: '100px',
+                bgcolor: '#EDF4F0',
+                border: '1px solid rgba(48, 95, 78, 0.18)',
+              }}
+            >
+              <Box component="svg" width="13" height="13" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="#305F4E" strokeWidth="2" />
+                <path d="M12 7.5V12L15 14" stroke="#305F4E" strokeWidth="2" strokeLinecap="round" />
+              </Box>
+              <Typography sx={{ fontSize: 12, fontWeight: 650, color: '#305F4E' }}>
+                {RESPONSE_TIME.long}
+              </Typography>
+            </Box>
 
             {/* Kode & PIN Side-by-Side Cards */}
             <Grid container spacing={2} sx={{ mb: 3 }}>

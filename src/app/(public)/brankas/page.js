@@ -136,6 +136,35 @@ export default function BrankasPage() {
             Berkas disimpan tanpa nama pengunggah. Kunci hanya ada padamu.
           </Typography>
         </Stack>
+
+        {/* Plain-language storage notice. The file lives on the server under an
+            unguessable key, not in the browser, so say that rather than imply
+            it is only local. */}
+        <Box
+          sx={{
+            mt: 2,
+            p: 2,
+            borderRadius: 2,
+            bgcolor: '#FBFAFE',
+            border: '1px solid rgba(81, 75, 125, 0.12)',
+          }}
+        >
+          <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538', mb: 0.75 }}>
+            Bagaimana bukti ini disimpan
+          </Typography>
+          <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.25 }}>
+            {[
+              'Berkas tersimpan di server Ruang Aman, bukan di browser atau perangkatmu.',
+              'Tidak ada nama, email, atau identitas pengunggah yang ikut disimpan.',
+              'Hanya bisa dibuka dengan kunci brankas yang kamu pegang sendiri.',
+              'Belum bisa dibaca Satgas mana pun sampai kamu tautkan kunci itu ke sebuah laporan.',
+            ].map((line) => (
+              <Typography component="li" key={line} sx={{ fontSize: 12, color: '#626477', lineHeight: 1.6 }}>
+                {line}
+              </Typography>
+            ))}
+          </Stack>
+        </Box>
       </Card>
     </Container>
   );

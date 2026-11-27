@@ -141,7 +141,7 @@ export default function SatgasKampusPage() {
                 <TableRow>
                   <TableCell sx={tableHeadCellSx}>Pengguna</TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
-                    Unit
+                    Unit Lokasi
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
                     Status
@@ -176,7 +176,7 @@ export default function SatgasKampusPage() {
                     <TableCell
                       sx={{ ...tableBodyCellSx, color: C.muted, display: { xs: 'none', sm: 'table-cell' } }}
                     >
-                      {u.unit || '—'}
+                      {u.location_name || '—'}
                     </TableCell>
                     <TableCell sx={{ ...tableBodyCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
                       <StatusDotBadge

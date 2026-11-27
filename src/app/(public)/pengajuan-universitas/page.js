@@ -32,6 +32,7 @@ const EMPTY = {
   admin_name: '',
   admin_email: '',
   admin_phone: '',
+  email_domain: '',
   reason: '',
   latitude: '',
   longitude: '',
@@ -177,6 +178,7 @@ export default function PengajuanUniversitasPage() {
       admin_name: form.admin_name.trim(),
       admin_email: form.admin_email.trim(),
       admin_phone: form.admin_phone.trim(),
+      email_domain: form.email_domain.trim(),
       reason: form.reason.trim(),
       ...(form.latitude && form.longitude
         ? { latitude: Number(form.latitude), longitude: Number(form.longitude) }
@@ -503,6 +505,20 @@ export default function PengajuanUniversitasPage() {
                     value={form.admin_phone}
                     onChange={set('admin_phone')}
                     slotProps={{ input: { 'aria-label': 'Nomor kontak' } }}
+                    sx={fieldSx}
+                  />
+                </Field>
+
+                <Field
+                  label="Domain email kampus"
+                  hint="Opsional. Isi domain dasar tanpa @, misalnya ubaya.ac.id. Pelapor wajib mendaftar dengan email berdomain ini."
+                >
+                  <TextField
+                    fullWidth
+                    placeholder="ubaya.ac.id"
+                    value={form.email_domain}
+                    onChange={set('email_domain')}
+                    slotProps={{ input: { 'aria-label': 'Domain email kampus' } }}
                     sx={fieldSx}
                   />
                 </Field>

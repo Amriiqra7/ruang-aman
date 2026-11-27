@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
@@ -19,6 +20,7 @@ import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
 import Chip from '@mui/material/Chip';
 import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity } from 'iconsax-react';
+import { useAuth } from '@/context/AuthContext';
 import { publicService, universityService } from '@/services/services';
 import { DEMO_DIRECTORY, withFallback } from '@/services/demoData';
 
@@ -237,39 +239,50 @@ function ServiceCard({ item, onDetail }) {
 }
 
 export default function DirektoriPage() {
+  const router = useRouter();
+  const { user, ready } = useAuth();
   const [items, setItems] = useState(null);
   const [q, setQ] = useState('');
   const [city, setCity] = useState('');
   const [categories, setCategories] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [sortBy, setSortBy] = useState('default');
-  const [universities, setUniversities] = useState([]);
-  const [universityId, setUniversityId] = useState('');
+  const [universityName, setUniversityName] = useState('');
 
-  // `university_id` is mandatory on the public directory endpoint.
+  // The directory belongs to the signed-in campus: no session goes to login,
+  // and the campus comes from the account, never from a picker of every campus.
   useEffect(() => {
-    universityService
-      .list()
-      .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        setUniversities(list);
-        if (list.length) setUniversityId((cur) => cur || list[0].id);
-      })
-      .catch(() => setUniversities([]));
-  }, []);
+    if (ready && !user) router.replace('/login');
+  }, [ready, user, router]);
 
   useEffect(() => {
-    if (!universityId) return;
+    if (!ready || !user) return;
     let alive = true;
-    setItems(null);
     publicService
-      .directory({ university_id: universityId })
+      .directory({ university_id: user.university_id })
       .then((data) => alive && setItems(withFallback(Array.isArray(data) ? data : data?.data, DEMO_DIRECTORY)))
       .catch(() => alive && setItems(DEMO_DIRECTORY));
     return () => {
       alive = false;
     };
-  }, [universityId]);
+  }, [ready, user]);
+
+  // Campus name is display-only; the list above is already scoped by the API.
+  useEffect(() => {
+    if (!user?.university_id) return;
+    let alive = true;
+    universityService
+      .list()
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data?.data || [];
+        const mine = list.find((u) => u.id === user.university_id);
+        if (alive && mine) setUniversityName(mine.name);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   const categoryOptions = useMemo(() => {
     const fromData = [...new Set((items || []).map((i) => i.category).filter(Boolean))];
@@ -355,7 +368,8 @@ export default function DirektoriPage() {
               mb: '25px',
             }}
           >
-            Cari pilihan layanan berdasarkan kebutuhan dan wilayahmu. Semua nama layanan di halaman ini adalah contoh demonstrasi.
+            Cari pilihan layanan berdasarkan kebutuhan dan wilayahmu. Layanan di halaman ini hanya dari
+            kampusmu{universityName ? `, ${universityName}` : ''}.
           </Typography>
 
           {/* Search Box (Figma Node 21:3614 / max-width: 650px / height: 55px) */}
@@ -445,47 +459,6 @@ export default function DirektoriPage() {
                   </Typography>
                 )}
               </Stack>
-
-              {/* Universitas (required by the public directory endpoint) */}
-              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mb: 0.8 }}>
-                Universitas
-              </Typography>
-              <Select
-                fullWidth
-                size="small"
-                displayEmpty
-                value={universityId}
-                onChange={(e) => {
-                  setUniversityId(e.target.value);
-                  setCity('');
-                }}
-                sx={{
-                  height: 36,
-                  borderRadius: '10px',
-                  bgcolor: '#FFFFFF',
-                  fontSize: 12,
-                  color: '#252538',
-                  mb: 1.5,
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#DCD8E2',
-                  },
-                  '&:hover .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#514B7D',
-                  },
-                }}
-              >
-                {universities.length === 0 ? (
-                  <MenuItem value="" sx={{ fontSize: 12 }}>
-                    Belum ada universitas aktif
-                  </MenuItem>
-                ) : (
-                  universities.map((u) => (
-                    <MenuItem key={u.id} value={u.id} sx={{ fontSize: 12 }}>
-                      {u.name}
-                    </MenuItem>
-                  ))
-                )}
-              </Select>
 
               {/* Wilayah Dropdown */}
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mb: 0.8 }}>

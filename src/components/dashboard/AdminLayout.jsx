@@ -6,7 +6,7 @@ import RoleGuard from '@/components/common/RoleGuard';
 import PortalShell from '@/components/dashboard/PortalShell';
 
 const NAV = [
-  { href: '/admin/dashboard', label: 'Ringkasan', icon: Chart2 },
+  { href: '/admin/dashboard', label: 'Dashboard', icon: Chart2 },
   { href: '/admin/pengajuan-universitas', label: 'Pengajuan universitas', icon: Building4 },
   { href: '/admin/universitas', label: 'Universitas', icon: Buildings2 },
   { href: '/admin/artikel', label: 'Artikel edukasi', icon: Book1 },

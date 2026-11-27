@@ -179,6 +179,7 @@ export default function AdminUniversitasPage() {
                           : 'Belum diisi',
                       ],
                       ['Radius', detailRow?.radius != null ? `${detailRow.radius} m` : '—'],
+                      ['Domain email', detailRow?.email_domain || 'Tanpa pembatasan domain'],
                     ].map(([label, value]) => (
                       <Box key={label}>
                         <Typography sx={{ fontSize: '0.7rem', color: C.meta, fontWeight: 600 }}>

@@ -593,6 +593,54 @@ export const superAdminService = {
       return newA;
     }
   },
+  article: async (id) => {
+    try {
+      return await api(`/api/superadmin/articles/${id}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return localArticles.find((a) => String(a.id) === String(id)) || null;
+    }
+  },
+  // ---- Kategori artikel ----
+  // Names are the identifier, so every call URL-encodes them (spaces included).
+  articleCategories: async () => {
+    try {
+      return await api('/api/superadmin/article-categories');
+    } catch (err) {
+      if (err?.status) throw err;
+      return [];
+    }
+  },
+  createArticleCategory: async (name) => {
+    try {
+      return await api('/api/superadmin/article-categories', { method: 'POST', body: { name } });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { name };
+    }
+  },
+  updateArticleCategory: async (name, nextName) => {
+    try {
+      return await api(`/api/superadmin/article-categories/${encodeURIComponent(name)}`, {
+        method: 'PUT',
+        body: { name: nextName },
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { name: nextName };
+    }
+  },
+  deleteArticleCategory: async (name) => {
+    try {
+      return await api(`/api/superadmin/article-categories/${encodeURIComponent(name)}`, {
+        method: 'DELETE',
+      });
+    } catch (err) {
+      if (err?.status) throw err;
+      return { success: true };
+    }
+  },
+
   updateArticle: async (id, body) => {
     try {
       return await api(`/api/superadmin/articles/${id}`, { method: 'PUT', body });
@@ -621,6 +669,14 @@ export const superAdminService = {
     } catch (err) {
       if (err?.status) throw err;
       return localApplications;
+    }
+  },
+  universityApplication: async (id) => {
+    try {
+      return await api(`/api/superadmin/university-applications/${id}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return localApplications.find((a) => String(a.id) === String(id)) || null;
     }
   },
   reviewApplication: async (id, body) => {

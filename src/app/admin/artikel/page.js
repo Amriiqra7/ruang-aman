@@ -62,6 +62,7 @@ export default function AdminArtikelPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categories, setCategories] = useState(CATEGORIES);
 
   const load = () => {
     publicService
@@ -75,6 +76,15 @@ export default function AdminArtikelPage() {
 
   useEffect(() => {
     load();
+    superAdminService
+      .articleCategories()
+      .then((data) => {
+        const list = (Array.isArray(data) ? data : data?.data || [])
+          .map((c) => (typeof c === 'string' ? c : c?.name))
+          .filter(Boolean);
+        if (list.length) setCategories(list);
+      })
+      .catch(() => {});
   }, []);
 
   const remove = async () => {
@@ -90,8 +100,8 @@ export default function AdminArtikelPage() {
 
   const categoryOptions = useMemo(() => {
     const fromRows = [...new Set((rows || []).map((r) => r.category).filter(Boolean))];
-    return fromRows.length ? fromRows : CATEGORIES;
-  }, [rows]);
+    return [...new Set([...categories, ...fromRows])];
+  }, [rows, categories]);
 
   const filteredRows = useMemo(() => {
     if (!rows) return null;
@@ -112,7 +122,10 @@ export default function AdminArtikelPage() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.25, mb: 2 }}>
+        <Button component={Link} href="/admin/artikel/kategori" sx={secondaryBtnSx}>
+          Kelola kategori
+        </Button>
         <Button
           component={Link}
           href="/admin/artikel/new"

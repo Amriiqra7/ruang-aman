@@ -36,6 +36,12 @@ import {
   secondaryBtnSx,
 } from "@/components/dashboard/PortalUI";
 
+// Retry is possible only when the email never arrived: `sent` hides the action
+// (the endpoint refuses a resend anyway) and `pending` has nothing to resend.
+const canResend = (row) =>
+  row?.status !== 'pending' &&
+  ['not_sent', 'failed'].includes(String(row?.notification_status || ''));
+
 const STATUS_LABEL = {
   pending: "Menunggu tinjauan",
   approved: "Disetujui",
@@ -278,9 +284,16 @@ export default function AdminPengajuanPage() {
                     />
                     <Button
                       size="small"
-                      onClick={() => {
+                      onClick={async () => {
                         setDetail(row);
                         setNote("");
+                        // The dedicated endpoint carries `email_domain` and the
+                        // file metadata without shipping the document body.
+                        try {
+                          const res = await superAdminService.universityApplication(row.id);
+                          const full = res?.data || res;
+                          if (full) setDetail((cur) => (cur?.id === row.id ? { ...row, ...full } : cur));
+                        } catch {}
                       }}
                       sx={{
                         ...secondaryBtnSx,
@@ -291,7 +304,7 @@ export default function AdminPengajuanPage() {
                     >
                       Tinjau
                     </Button>
-                    {row.status !== "pending" && (
+                    {canResend(row) && (
                       <IconButton
                         size="small"
                         onClick={() => resend(row)}
@@ -353,6 +366,10 @@ export default function AdminPengajuanPage() {
                   ],
                   ["Email", detail.admin_email || detail.contact_email || "—"],
                   ["Kontak", detail.contact_phone || "—"],
+                  [
+                    "Domain email kampus",
+                    detail.email_domain || "Tanpa pembatasan domain",
+                  ],
                   ["Diajukan", formatDate(detail.created_at)],
                 ].map(([label, value]) => (
                   <Stack
@@ -468,7 +485,7 @@ export default function AdminPengajuanPage() {
                     Setujui
                   </Button>
                 </>
-              ) : (
+              ) : canResend(detail) ? (
                 <Button
                   onClick={() => resend(detail)}
                   variant="contained"
@@ -479,7 +496,7 @@ export default function AdminPengajuanPage() {
                 >
                   Kirim ulang email
                 </Button>
-              )}
+              ) : null}
             </Stack>
           </Box>
         )}
