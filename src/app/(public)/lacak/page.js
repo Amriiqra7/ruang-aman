@@ -119,7 +119,8 @@ function LacakContent() {
       toast.success('Laporan ditemukan.');
     } catch (err) {
       // Only fall back to the demo report when the backend is unreachable.
-      // A 401/404 is a real answer: faking a report would hide a wrong PIN.
+      // A 400/401/404 is a real answer: faking a report would hide a wrong PIN.
+      // The backend answers a wrong PIN with 400, not 401.
       if (!err?.status) {
         setReport({
           case_code: caseCode,
@@ -128,17 +129,12 @@ function LacakContent() {
           updated_at: 'Hari ini, 09.42',
         });
         toast.success('Laporan ditemukan.');
+      } else if (err.status === 404) {
+        setError('Laporan tidak ditemukan. Pastikan kode laporan sudah benar.');
+        toast.error('Laporan tidak ditemukan.');
       } else {
-        setError(
-          err.status === 401
-            ? 'Kode laporan atau PIN tidak cocok. Periksa kembali tanpa terburu-buru.'
-            : 'Laporan tidak ditemukan. Pastikan kode laporan sudah benar.'
-        );
-        toast.error(
-          err.status === 401
-            ? 'Kode laporan atau PIN tidak cocok.'
-            : 'Laporan tidak ditemukan.'
-        );
+        setError('Kode laporan atau PIN tidak cocok. Periksa kembali tanpa terburu-buru.');
+        toast.error('Kode laporan atau PIN tidak cocok.');
       }
     } finally {
       setBusy(false);
@@ -505,6 +501,56 @@ function LacakContent() {
                     ))}
                   </Stack>
                 </Paper>
+
+                {/* Bukti terhubung: tracking publik kini mengembalikan evidence_files. */}
+                {Array.isArray(report.evidence_files) && report.evidence_files.length > 0 && (
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      p: { xs: 3, md: 3.5 },
+                      mt: 3.5,
+                      borderRadius: '16px',
+                      bgcolor: '#FFFFFF',
+                      border: '1px solid #E7E3EB',
+                    }}
+                  >
+                    <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700, color: '#252538', mb: 0.5 }}>
+                      Berkas bukti
+                    </Typography>
+                    <Typography sx={{ fontSize: 12, color: '#85818C', mb: 2.5 }}>
+                      {report.evidence_count ?? report.evidence_files.length} berkas terhubung dengan laporan ini.
+                    </Typography>
+                    <Stack spacing={1.25}>
+                      {report.evidence_files.map((f) => (
+                        <Box
+                          key={f.id || f.file_name}
+                          component="a"
+                          href={f.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 2,
+                            p: 1.5,
+                            borderRadius: '10px',
+                            border: '1px solid #E7E3EB',
+                            textDecoration: 'none',
+                            '&:hover': { bgcolor: '#F7F5FB', borderColor: '#D1CED8' },
+                          }}
+                        >
+                          <Typography sx={{ fontSize: 13.5, color: '#252538', fontWeight: 600, minWidth: 0 }} noWrap>
+                            {f.file_name || 'Berkas'}
+                          </Typography>
+                          <Typography sx={{ fontSize: 11.5, color: '#85818C', flexShrink: 0 }}>
+                            {f.uploaded_at_iso ? formatShort(f.uploaded_at_iso) : 'Buka'}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Paper>
+                )}
               </Grid>
 
               {/* Right Column: Widgets */}

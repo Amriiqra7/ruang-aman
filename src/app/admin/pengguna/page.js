@@ -66,6 +66,7 @@ export default function PenggunaPage() {
   const [roleFilter, setRoleFilter] = useState('');
 
   const [universities, setUniversities] = useState([]);
+  const [universityFilter, setUniversityFilter] = useState('');
 
   useEffect(() => {
     superAdminService
@@ -76,7 +77,7 @@ export default function PenggunaPage() {
 
   const load = () => {
     superAdminService
-      .users()
+      .users(universityFilter ? { university_id: universityFilter } : undefined)
       .then((data) => setUsers(Array.isArray(data) ? data : data?.data || []))
       .catch((e) => {
         setUsers([]);
@@ -86,7 +87,7 @@ export default function PenggunaPage() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [universityFilter]);
 
   const isActive = (u) => u.is_active ?? u.active ?? true;
 
@@ -116,7 +117,7 @@ export default function PenggunaPage() {
     });
   }, [users, roleFilter, search]);
 
-  const hasFilter = search || roleFilter;
+  const hasFilter = search || roleFilter || universityFilter;
 
   return (
     <Box>
@@ -174,11 +175,23 @@ export default function PenggunaPage() {
               { value: 'pelapor', label: 'Pelapor' },
             ]}
           />
+          <FilterSelect
+            value={universityFilter}
+            onChange={setUniversityFilter}
+            label="Universitas"
+            placeholder="Semua universitas"
+            minWidth={180}
+            options={[
+              { value: '', label: 'Semua universitas' },
+              ...universities.map((u) => ({ value: u.id, label: u.name })),
+            ]}
+          />
           {hasFilter && (
             <Button
               onClick={() => {
                 setSearch('');
                 setRoleFilter('');
+                setUniversityFilter('');
               }}
               sx={{ ...secondaryBtnSx, whiteSpace: 'nowrap', flexShrink: 0 }}
             >

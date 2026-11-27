@@ -371,38 +371,49 @@ export default function EdukasiPage() {
                       justifyContent: 'center',
                     }}
                   >
-                    {/* Top-right peach circle */}
-                    <Box
-                      sx={{
-                        width: 110,
-                        height: 110,
-                        borderRadius: '50%',
-                        position: 'absolute',
-                        right: -20,
-                        top: -25,
-                        bgcolor: '#F2D8D0',
-                        opacity: 0.85,
-                      }}
-                    />
+                    {article.thumbnail ? (
+                      <Box
+                        component="img"
+                        src={article.thumbnail}
+                        alt=""
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <>
+                        {/* Top-right peach circle */}
+                        <Box
+                          sx={{
+                            width: 110,
+                            height: 110,
+                            borderRadius: '50%',
+                            position: 'absolute',
+                            right: -20,
+                            top: -25,
+                            bgcolor: '#F2D8D0',
+                            opacity: 0.85,
+                          }}
+                        />
 
-                    {/* Top-left mint circle */}
-                    <Box
-                      sx={{
-                        width: 80,
-                        height: 80,
-                        borderRadius: '50%',
-                        position: 'absolute',
-                        left: -15,
-                        top: -25,
-                        bgcolor: '#CADED3',
-                        opacity: 0.85,
-                      }}
-                    />
+                        {/* Top-left mint circle */}
+                        <Box
+                          sx={{
+                            width: 80,
+                            height: 80,
+                            borderRadius: '50%',
+                            position: 'absolute',
+                            left: -15,
+                            top: -25,
+                            bgcolor: '#CADED3',
+                            opacity: 0.85,
+                          }}
+                        />
 
-                    {/* Centered book icon */}
-                    <Box sx={{ position: 'relative', zIndex: 1 }}>
-                      <CardBookIcon color="#514B7D" size={56} />
-                    </Box>
+                        {/* Centered book icon */}
+                        <Box sx={{ position: 'relative', zIndex: 1 }}>
+                          <CardBookIcon color="#514B7D" size={56} />
+                        </Box>
+                      </>
+                    )}
                   </Box>
 
                   {/* Body Content (Figma Node 21:4235 / p: 20px) */}

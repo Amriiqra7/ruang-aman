@@ -104,11 +104,11 @@ export default function SatgasForm() {
       if (form.password.length < 6) return setError('Kata sandi minimal 6 karakter.');
     }
 
+    // Penugasan memakai location_id; `unit` tidak lagi dipakai backend.
     const body = {
       display_name: form.display_name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
-      unit: form.unit.trim(),
       location_id: form.location_id,
     };
     setBusy(true);

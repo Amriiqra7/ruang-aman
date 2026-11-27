@@ -71,6 +71,20 @@ export default function ArtikelDetailClient({ initialId }) {
             <Typography variant="h2" sx={{ fontSize: { xs: '1.6rem', md: '2.1rem' } }}>
               {article.title}
             </Typography>
+            {article.thumbnail && (
+              <Box
+                component="img"
+                src={article.thumbnail}
+                alt=""
+                sx={{
+                  width: '100%',
+                  maxHeight: 340,
+                  objectFit: 'cover',
+                  borderRadius: '10px',
+                  mt: 2.5,
+                }}
+              />
+            )}
             <Stack direction="row" spacing={2.5} sx={{ mt: 2, mb: 3 }}>
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                 <Clock size={14} variant="Linear" color="#8A85A6" />

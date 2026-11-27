@@ -27,6 +27,16 @@ const qs = (params) =>
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('&');
 
+// Demo fallback needs plain fields; a FormData article body carries a file too.
+const toObject = (body) => {
+  if (!(body instanceof FormData)) return body || {};
+  const out = {};
+  body.forEach((v, k) => {
+    if (typeof v === 'string') out[k] = v;
+  });
+  return out;
+};
+
 export const authService = {
   login: async (body) => {
     try {
@@ -474,12 +484,18 @@ export const superAdminService = {
       return DEMO_STATS;
     }
   },
-  users: async () => {
+  // Path form scopes the list to one university; the bare list returns every user.
+  users: async (params) => {
+    const universityId = params?.university_id;
     try {
-      return await api('/api/superadmin/users');
+      return await api(
+        universityId
+          ? `/api/superadmin/users/${encodeURIComponent(universityId)}`
+          : '/api/superadmin/users'
+      );
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) throw err;
-      return localUsers;
+      return universityId ? localUsers.filter((u) => u.university_id === universityId) : localUsers;
     }
   },
   toggleUser: async (user_id) => {
@@ -517,12 +533,21 @@ export const superAdminService = {
   },
 
   // ---- Direktori (Super Admin sees every university, or filters by one) ----
+  // A university filter uses the path form, which answers with only that
+  // campus's entries; the bare list returns everything.
   directory: async (params) => {
+    const universityId = params?.university_id;
     try {
-      return await api(`/api/superadmin/directory${qs(params) ? `?${qs(params)}` : ''}`);
+      return await api(
+        universityId
+          ? `/api/superadmin/directory/${encodeURIComponent(universityId)}`
+          : '/api/superadmin/directory'
+      );
     } catch (err) {
       if (err?.status) throw err;
-      return localDirectory;
+      return universityId
+        ? localDirectory.filter((d) => d.university_id === universityId)
+        : localDirectory;
     }
   },
   createDirectory: async (body) => {
@@ -556,12 +581,14 @@ export const superAdminService = {
   },
 
   // ---- Artikel edukasi ----
+  // Body may be a FormData carrying an optional `thumbnail` file; the browser
+  // sets its own multipart boundary.
   createArticle: async (body) => {
     try {
       return await api('/api/superadmin/articles', { method: 'POST', body });
     } catch (err) {
       if (err?.status) throw err;
-      const newA = { id: `art-${Date.now()}`, ...body };
+      const newA = { id: `art-${Date.now()}`, ...toObject(body) };
       localArticles.unshift(newA);
       return newA;
     }
@@ -571,8 +598,9 @@ export const superAdminService = {
       return await api(`/api/superadmin/articles/${id}`, { method: 'PUT', body });
     } catch (err) {
       if (err?.status) throw err;
+      const patch = toObject(body);
       const idx = localArticles.findIndex((a) => a.id === id);
-      if (idx !== -1) localArticles[idx] = { ...localArticles[idx], ...body };
+      if (idx !== -1) localArticles[idx] = { ...localArticles[idx], ...patch };
       return localArticles[idx];
     }
   },
@@ -797,6 +825,21 @@ export const campusAdminService = {
     } catch (err) {
       if (err?.status) throw err;
       return localLocations;
+    }
+  },
+  // Single location; a row from another campus answers 404.
+  location: async (id) => {
+    try {
+      return await api(`/api/admin/locations/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      const row = localLocations.find((l) => String(l.id) === String(id));
+      if (!row) {
+        const notFound = new Error('Lokasi tidak ditemukan.');
+        notFound.status = 404;
+        throw notFound;
+      }
+      return row;
     }
   },
   createLocation: async (body) => {

@@ -106,7 +106,7 @@ function RiwayatContent() {
       setPin("");
     } catch (err) {
       setPinError(
-        err?.status === 401
+        err?.status === 400 || err?.status === 401
           ? "PIN tidak cocok."
           : err?.message || "Riwayat belum dapat dibuka.",
       );

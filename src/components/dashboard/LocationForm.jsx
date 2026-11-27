@@ -99,10 +99,9 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
   useEffect(() => {
     if (!isEdit) return;
     service
-      .locations()
-      .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        const row = list.find((l) => String(l.id) === String(locationId));
+      .location(locationId)
+      .then((res) => {
+        const row = res?.data || res;
         if (!row) {
           setError('Lokasi tidak ditemukan.');
           setForm(EMPTY);

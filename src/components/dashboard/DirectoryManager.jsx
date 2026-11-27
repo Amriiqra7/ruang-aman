@@ -126,7 +126,7 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
     });
   }, [rows, categoryFilter, search]);
 
-  const hasFilter = search || categoryFilter;
+  const hasFilter = search || categoryFilter || universityFilter;
 
   return (
     <Box>
@@ -178,11 +178,25 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
             minWidth={200}
             options={TYPE_FILTERS}
           />
+          {!lockUniversity && (
+            <FilterSelect
+              value={universityFilter}
+              onChange={setUniversityFilter}
+              label="Universitas"
+              placeholder="Semua universitas"
+              minWidth={180}
+              options={[
+                { value: '', label: 'Semua universitas' },
+                ...universities.map((u) => ({ value: u.id, label: u.name })),
+              ]}
+            />
+          )}
           {hasFilter && (
             <Button
               onClick={() => {
                 setSearch('');
                 setCategoryFilter('');
+                setUniversityFilter('');
               }}
               sx={{ ...secondaryBtnSx, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
