@@ -50,7 +50,7 @@ export default function SatgasForm() {
 
   useEffect(() => {
     campusAdminService
-      .satgas()
+      .satgas({ limit: 100 })
       .then((data) => {
         if (!isEdit) return;
         const list = Array.isArray(data) ? data : data?.data || [];
@@ -78,7 +78,7 @@ export default function SatgasForm() {
   // Campus points feed the unit/faculty picker.
   useEffect(() => {
     campusAdminService
-      .locations()
+      .locations({ limit: 100 })
       .then((data) => setAreas(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setAreas([]));
   }, []);
@@ -203,6 +203,7 @@ export default function SatgasForm() {
                 <TextField
                   fullWidth
                   required
+                  placeholder="Nama lengkap petugas"
                   value={form.display_name}
                   onChange={set('display_name')}
                   sx={inputSx}
@@ -213,6 +214,7 @@ export default function SatgasForm() {
                   fullWidth
                   required
                   type="email"
+                  placeholder="nama@kampus.ac.id"
                   value={form.email}
                   onChange={set('email')}
                   sx={inputSx}
@@ -222,6 +224,7 @@ export default function SatgasForm() {
                 <TextField
                   fullWidth
                   required
+                  placeholder="08xxxxxxxxxx"
                   value={form.phone}
                   onChange={set('phone')}
                   sx={inputSx}

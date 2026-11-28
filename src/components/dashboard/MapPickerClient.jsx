@@ -1,14 +1,13 @@
-"use client";
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import L from 'leaflet';
-import { MapContainer, TileLayer, Marker, Circle, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Circle, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Leaflet's default marker icons point at relative image paths that 404 under
-// the Next bundler, so the marker uses a divIcon. It must be a real L.Icon:
-// a plain options object makes Leaflet call .createIcon() on it and throw.
+// the Next bundler, so the marker uses a divIcon.
 function buildIcon() {
   return L.divIcon({
     className: '',
@@ -16,6 +15,25 @@ function buildIcon() {
     iconSize: [14, 14],
     iconAnchor: [7, 7],
   });
+}
+
+function ClickHandler({ onPick, campusArea }) {
+  useMapEvents({
+    click(e) {
+      if (!onPick) return;
+      if (campusArea?.radius) {
+        const metres = distanceMeters(
+          campusArea.latitude,
+          campusArea.longitude,
+          e.latlng.lat,
+          e.latlng.lng
+        );
+        if (metres > campusArea.radius) return;
+      }
+      onPick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
 }
 
 const distanceMeters = (aLat, aLng, bLat, bLng) => {
@@ -29,32 +47,13 @@ const distanceMeters = (aLat, aLng, bLat, bLng) => {
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 
-function ClickHandler({ onPick, campusArea }) {
-  useMapEvents({
-    click(e) {
-      // With a campus radius the admin may only pick inside that circle.
-      if (campusArea?.radius) {
-        const d = distanceMeters(
-          campusArea.latitude,
-          campusArea.longitude,
-          e.latlng.lat,
-          e.latlng.lng
-        );
-        if (d > campusArea.radius) return;
-      }
-      onPick(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return null;
-}
+// Recentres when the campus area, the picked point, or a caller-supplied
+// `focus` (a region centre chosen in a dropdown) changes.
+// Number('') is 0, which is finite — an untouched form would jump to 0,0
+// (open ocean). Treat empty as unset everywhere.
+const isSet = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
 
-// The map is mounted inside a card that may still be growing, so Leaflet can
-// compute a wrong viewport and leave the tile grid blank. Recompute on mount
-// and whenever the container resizes.
-// The map mounts before the campus profile arrives, so its initial center is
-// only a guess. This recenters whenever the campus area or the picked point
-// changes, and fits the circle so the whole campus radius is visible.
-function FitToArea({ campusArea, latitude, longitude }) {
+function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12 }) {
   const map = useMap();
 
   useEffect(() => {
@@ -66,7 +65,6 @@ function FitToArea({ campusArea, latitude, longitude }) {
     if (hasCampus) {
       const [lat, lng] = [Number(campusArea.latitude), Number(campusArea.longitude)];
       const meters = Number(campusArea.radius) || 500;
-      // Bounds that contain the campus circle with a little margin.
       const dLat = (meters * 1.3) / 111320;
       const dLng = dLat / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
       map.fitBounds(
@@ -79,42 +77,41 @@ function FitToArea({ campusArea, latitude, longitude }) {
       return;
     }
 
-    if (Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
+    if (isSet(latitude) && isSet(longitude)) {
       map.setView([Number(latitude), Number(longitude)], 16, { animate: false });
+      return;
     }
-  }, [map, campusArea, latitude, longitude]);
+
+    // No pin yet: a region pick only moves the view, never the pin. A region
+    // with bounds frames the whole area instead of a guessed centre point.
+    if (focus?.bounds) {
+      map.fitBounds(focus.bounds, { animate: true });
+      return;
+    }
+    if (focus && isSet(focus.latitude) && isSet(focus.longitude)) {
+      map.setView([Number(focus.latitude), Number(focus.longitude)], focusZoom, { animate: true });
+    }
+  }, [map, campusArea, latitude, longitude, focus, focusZoom]);
 
   return null;
 }
 
 function ResizeHandler() {
   const map = useMap();
-
   useEffect(() => {
     const t = setTimeout(() => map.invalidateSize(), 0);
-    const el = map.getContainer();
     const ro = new ResizeObserver(() => map.invalidateSize());
-    ro.observe(el);
+    ro.observe(map.getContainer());
     return () => {
       clearTimeout(t);
       ro.disconnect();
     };
   }, [map]);
-
   return null;
 }
 
-function hasCoords(row) {
-  return (
-    row?.latitude !== undefined &&
-    row?.longitude !== undefined &&
-    Number.isFinite(Number(row.latitude)) &&
-    Number.isFinite(Number(row.longitude))
-  );
-}
-
 // Coordinates come from a map click, so the read-only inputs can never
-// disagree with the pin.
+// disagree with the pin. Pass `onPick` for a picker, omit it for a viewer.
 export default function MapPickerClient({
   latitude,
   longitude,
@@ -125,18 +122,15 @@ export default function MapPickerClient({
   radius = 0,
   campusArea = null,
   onAreaClick,
+  focus = null,
+  focusZoom = 12,
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
   const markerIcon = useMemo(() => buildIcon(), []);
 
-  // Number('') === 0, so an untouched form must be rejected explicitly;
-  // otherwise the map jumps to (0,0) and shows open ocean.
-  const isSet = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
   const hasPoint = isSet(latitude) && isSet(longitude);
-  // Default view: Surabaya, so the admin starts on campus-scale surroundings
-  // instead of an empty ocean or a whole-country zoom.
   const center = hasPoint ? [Number(latitude), Number(longitude)] : [-7.2575, 112.7521];
 
   if (!ready) return <Box sx={{ height }} />;
@@ -144,7 +138,6 @@ export default function MapPickerClient({
   return (
     <Box sx={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #E8E5F0' }}>
       <MapContainer center={center} zoom={hasPoint ? 16 : 12} style={{ height, width: '100%' }} scrollWheelZoom>
-        {/* OpenStreetMap tiles are free and keyless; CARTO now asks for a key. */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -152,9 +145,7 @@ export default function MapPickerClient({
           detectRetina={false}
         />
 
-        {/* Existing campus locations, each drawn at its stored radius. The list
-            is already scoped to this campus by the API. */}
-        {areas.filter(hasCoords).map((area) => {
+        {areas.filter((a) => a?.latitude != null && a?.longitude != null).map((area) => {
           const active = area.id && area.id === activeId;
           return (
             <Circle
@@ -167,8 +158,6 @@ export default function MapPickerClient({
                 fillColor: '#514B7D',
                 fillOpacity: active ? 0.16 : 0.08,
               }}
-              // The circle must swallow the click; otherwise the map handler
-              // also fires and opens the new-location form on top of it.
               bubblingMouseEvents={false}
               eventHandlers={{
                 click: () => onAreaClick && onAreaClick(area),
@@ -182,7 +171,6 @@ export default function MapPickerClient({
           );
         })}
 
-        {/* Radius reach: the campus area the reports are grouped into. */}
         {hasPoint && Number(radius) > 0 && (
           <Circle
             center={[Number(latitude), Number(longitude)]}
@@ -191,7 +179,6 @@ export default function MapPickerClient({
           />
         )}
         {hasPoint && <Marker position={[Number(latitude), Number(longitude)]} icon={markerIcon} />}
-        {/* Campus boundary: picks outside this circle are ignored. */}
         {campusArea && (
           <Circle
             center={[campusArea.latitude, campusArea.longitude]}
@@ -200,7 +187,13 @@ export default function MapPickerClient({
           />
         )}
         <ClickHandler onPick={onPick} campusArea={campusArea} />
-        <FitToArea campusArea={campusArea} latitude={latitude} longitude={longitude} />
+        <FitToArea
+          campusArea={campusArea}
+          latitude={latitude}
+          longitude={longitude}
+          focus={focus}
+          focusZoom={focusZoom}
+        />
         <ResizeHandler />
       </MapContainer>
     </Box>

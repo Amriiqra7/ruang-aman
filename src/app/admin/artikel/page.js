@@ -19,11 +19,13 @@ import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
+import Divider from '@mui/material/Divider';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
 import InputAdornment from '@mui/material/InputAdornment';
-import { Add, Edit2, Trash, SearchNormal1 } from 'iconsax-react';
+import { Add, Edit2, Trash, SearchNormal1, Eye } from 'iconsax-react';
 import { superAdminService, formatDate, publicService } from '@/services/services';
+import { sanitizeArticleHtml } from '@/lib/articleHtml';
 import { withToast } from '@/services/toastAction';
 import { FilterSelect } from '@/components/dashboard/FilterSelect';
 import {
@@ -63,10 +65,27 @@ export default function AdminArtikelPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [categories, setCategories] = useState(CATEGORIES);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const openDetail = async (row) => {
+    setDetail({ id: row.id, title: row.title }); // shell while the detail loads
+    setDetailLoading(true);
+    try {
+      const res = await superAdminService.article(row.id);
+      const full = res?.data || res;
+      if (full) setDetail(full);
+      else setError('Artikel tidak ditemukan.');
+    } catch (e) {
+      setError(e.message || 'Detail artikel tidak dapat dimuat.');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   const load = () => {
     publicService
-      .education()
+      .education({ limit: 100 })
       .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
       .catch((e) => {
         setRows([]);
@@ -254,6 +273,14 @@ export default function AdminArtikelPage() {
                     <TableCell sx={{ ...tableBodyCellSx, textAlign: 'right' }}>
                       <Stack direction="row" spacing={0.25} sx={{ justifyContent: 'flex-end' }}>
                         <IconButton
+                          size="small"
+                          onClick={() => openDetail(r)}
+                          aria-label={`Lihat ${r.title}`}
+                          sx={actionIconSx(C.blue, C.blueSoft)}
+                        >
+                          <Eye size={16} variant="Linear" />
+                        </IconButton>
+                        <IconButton
                           component={Link}
                           href={`/admin/artikel/${r.id}/edit`}
                           size="small"
@@ -281,6 +308,96 @@ export default function AdminArtikelPage() {
       </SurfaceCard>
 
 
+
+      {/* Read-only preview. Content comes from the detail endpoint, so a row
+          with a NULL thumbnail still opens (the list omits that field). */}
+      <Dialog
+        open={Boolean(detail)}
+        onClose={() => setDetail(null)}
+        fullWidth
+        maxWidth="md"
+        slotProps={{ paper: { sx: { borderRadius: '12px' } } }}
+      >
+        {detail && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', maxHeight: '88vh' }}>
+            <Box sx={{ px: 3, pt: 2.5, pb: 1.75, borderBottom: `1px solid ${C.line}` }}>
+              <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.plum, mb: 0.5 }}>
+                {detail.category || 'Edukasi'}
+              </Typography>
+              <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: C.ink, lineHeight: 1.35 }}>
+                {detail.title}
+              </Typography>
+              <Stack direction="row" spacing={2} sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.5 }}>
+                <Typography sx={{ fontSize: '0.74rem', color: C.meta }}>
+                  {detail.read_time_minutes || 5} menit baca
+                </Typography>
+                {detail.created_at_iso && (
+                  <Typography sx={{ fontSize: '0.74rem', color: C.meta }}>
+                    {formatDate(detail.created_at_iso)}
+                  </Typography>
+                )}
+                {detail.author && (
+                  <Typography sx={{ fontSize: '0.74rem', color: C.meta }}>{detail.author}</Typography>
+                )}
+              </Stack>
+            </Box>
+
+            <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2.5 }}>
+              {detailLoading ? (
+                <Skeleton variant="rounded" height={260} />
+              ) : (
+                <>
+                  {detail.thumbnail && (
+                    <Box
+                      component="img"
+                      src={detail.thumbnail}
+                      alt=""
+                      sx={{ width: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: '10px', mb: 2 }}
+                    />
+                  )}
+                  {detail.short_description && (
+                    <Typography sx={{ fontSize: '0.88rem', color: C.muted, lineHeight: 1.7, mb: 2 }}>
+                      {detail.short_description}
+                    </Typography>
+                  )}
+                  <Divider sx={{ borderColor: C.hairline, mb: 2 }} />
+                  <Box
+                    sx={{
+                      fontSize: '0.88rem',
+                      lineHeight: 1.8,
+                      color: C.ink,
+                      overflowWrap: 'anywhere',
+                      '& h2': { fontSize: '1.15rem', fontWeight: 700, mt: 2.5, mb: 1 },
+                      '& h3': { fontSize: '1rem', fontWeight: 700, mt: 2, mb: 0.75 },
+                      '& p': { my: 1 },
+                      '& blockquote': { borderLeft: `3px solid ${C.plum}`, pl: 1.5, my: 1.5, color: C.muted },
+                      '& ul, & ol': { pl: 3, my: 1 },
+                      '& a': { color: C.plum, textDecoration: 'underline' },
+                    }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeArticleHtml(detail.content || 'Materi belum tersedia.'),
+                    }}
+                  />
+                </>
+              )}
+            </Box>
+
+            <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end', px: 3, py: 2, borderTop: `1px solid ${C.line}` }}>
+              <Button onClick={() => setDetail(null)} sx={secondaryBtnSx}>
+                Tutup
+              </Button>
+              <Button
+                component={Link}
+                href={`/admin/artikel/${detail.id}/edit`}
+                startIcon={<Edit2 size={15} variant="Linear" />}
+                sx={primaryBtnSx}
+              >
+                Ubah artikel
+              </Button>
+            </Stack>
+          </Box>
+        )}
+      </Dialog>
 
       <Dialog
         open={Boolean(confirm)}

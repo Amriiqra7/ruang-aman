@@ -10,6 +10,7 @@ import Avatar from '@mui/material/Avatar';
 import Alert from '@mui/material/Alert';
 import Skeleton from '@mui/material/Skeleton';
 import IosSwitch from '@/components/dashboard/IosSwitch';
+import TablePager from '@/components/dashboard/TablePager';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -24,7 +25,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableContainer from '@mui/material/TableContainer';
 import { Add, Edit2, SearchNormal1 } from 'iconsax-react';
-import { campusAdminService } from '@/services/services';
+import { campusAdminService, listRows, listMeta } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import {
   C,
@@ -46,16 +47,21 @@ export default function SatgasKampusPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [pendingToggle, setPendingToggle] = useState(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
   useEffect(() => {
     campusAdminService
-      .satgas()
-      .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
+      .satgas({ page, limit: 20 })
+      .then((data) => {
+        setRows(listRows(data));
+        setMeta(listMeta(data));
+      })
       .catch((e) => {
         setRows([]);
         setError(e.message || 'Gagal memuat akun Satgas.');
       });
-  }, []);
+  }, [page]);
 
   const toggle = async () => {
     if (!pendingToggle) return;
@@ -208,6 +214,13 @@ export default function SatgasKampusPage() {
             </Table>
           </TableContainer>
         )}
+        <TablePager
+          page={meta.page}
+          totalPages={meta.totalPages}
+          totalItems={meta.totalItems}
+          onChange={setPage}
+          unit="akun"
+        />
       </SurfaceCard>
 
       <Dialog

@@ -75,6 +75,7 @@ function SatgasDashboardContent() {
   const initialSearch = searchParams.get('search') || '';
 
   const [rows, setRows] = useState(null);
+  const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState(initialSearch);
   const [tab, setTab] = useState('');
@@ -111,6 +112,22 @@ function SatgasDashboardContent() {
     load();
   }, [load]);
 
+  // Campus-wide totals come from the server; the table below is one page of
+  // the list, so counting its rows would understate every metric.
+  useEffect(() => {
+    let alive = true;
+    satgasService
+      .stats()
+      .then((res) => {
+        if (!alive) return;
+        setStats(res?.data || res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Filters reset the page so results do not start on an empty later page.
   useEffect(() => {
     setPage(1);
@@ -127,23 +144,6 @@ function SatgasDashboardContent() {
       setExporting(false);
     }
   };
-
-  const counts = useMemo(() => {
-    const list = rows || [];
-    const now = new Date();
-    return {
-      fresh: list.filter((r) => r.status === 'Diterima').length,
-      handling: list.filter((r) => r.status === 'Dalam Pendampingan').length,
-      followUp: list.filter((r) => r.status === 'Ditinjau').length,
-      doneThisMonth: list.filter(
-        (r) =>
-          r.status === 'Selesai' &&
-          r.created_at_iso &&
-          new Date(r.created_at_iso).getMonth() === now.getMonth() &&
-          new Date(r.created_at_iso).getFullYear() === now.getFullYear()
-      ).length,
-    };
-  }, [rows]);
 
   // The server already applied the search; rows are the page to show as-is.
   const filteredRows = rows;
@@ -166,10 +166,30 @@ function SatgasDashboardContent() {
 
       <MetricStrip
         items={[
-          { label: 'Kasus baru', value: rows ? counts.fresh : '·' },
-          { label: 'Sedang ditangani', value: rows ? counts.handling : '·', tone: C.plum },
-          { label: 'Butuh tindak lanjut', value: rows ? counts.followUp : '·', tone: C.amber },
-          { label: 'Selesai bulan ini', value: rows ? counts.doneThisMonth : '·', tone: C.emerald },
+          {
+            label: 'Kasus baru',
+            value: stats ? stats.status_distribution?.Diterima ?? 0 : '·',
+          },
+          {
+            label: 'Sedang ditangani',
+            value: stats ? stats.status_distribution?.['Dalam Pendampingan'] ?? 0 : '·',
+            tone: C.plum,
+          },
+          {
+            label: 'Butuh tindak lanjut',
+            value: stats ? stats.status_distribution?.Ditinjau ?? 0 : '·',
+            tone: C.amber,
+          },
+          {
+            label: 'Selesai',
+            value: stats ? stats.status_distribution?.Selesai ?? 0 : '·',
+            tone: C.emerald,
+          },
+          {
+            label: 'Ancaman segera',
+            value: stats ? stats.immediate_threat_count ?? 0 : '·',
+            tone: stats?.immediate_threat_count > 0 ? C.rust : undefined,
+          },
         ]}
       />
 

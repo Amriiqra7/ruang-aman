@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -9,6 +9,7 @@ import Alert from "@mui/material/Alert";
 import { People, DocumentText, Warning2, Chart2 } from "iconsax-react";
 import { superAdminService } from "@/services/services";
 import { useAuth } from "@/context/AuthContext";
+import { FilterSelect } from "@/components/dashboard/FilterSelect";
 import { C, SurfaceCard } from "@/components/dashboard/PortalUI";
 
 // Every figure on this page comes from GET /api/superadmin/stats; nothing else
@@ -170,9 +171,10 @@ function BarChart({ title, data, tone = C.plum }) {
 
 export default function AdminDashboardPage() {
   const { user, ready } = useAuth();
-  const [stats, setStats] = useState(null);
+  const [rawStats, setRawStats] = useState(null);
   const [error, setError] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [universityFilter, setUniversityFilter] = useState("");
 
   useEffect(() => setMounted(true), []);
 
@@ -180,7 +182,7 @@ export default function AdminDashboardPage() {
     let cancelled = false;
     superAdminService
       .stats()
-      .then((res) => !cancelled && setStats(res?.data || res))
+      .then((res) => !cancelled && setRawStats(res?.data || res))
       .catch(
         (e) => !cancelled && setError(e.message || "Gagal memuat statistik."),
       );
@@ -189,7 +191,17 @@ export default function AdminDashboardPage() {
     };
   }, []);
 
-  const loading = stats === null && !error;
+  // One request carries both the global totals and per-campus breakdown, so
+  // the campus filter swaps the visible figures without another round trip.
+  const perUniversity = rawStats?.per_university || [];
+  const stats = useMemo(() => {
+    if (!rawStats) return null;
+    if (!universityFilter) return rawStats;
+    const entry = perUniversity.find((e) => e.university_id === universityFilter);
+    return entry?.stats || null;
+  }, [rawStats, universityFilter, perUniversity]);
+
+  const loading = rawStats === null && !error;
   const activeThreats = stats?.immediate_threat_count ?? 0;
   const greetName = user?.display_name || user?.username || "Admin";
 
@@ -273,6 +285,32 @@ export default function AdminDashboardPage() {
         <Skeleton variant="rounded" height={420} sx={{ borderRadius: "8px" }} />
       ) : (
         <>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.25}
+            sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mb: 2 }}
+          >
+            <Typography sx={{ fontSize: "0.82rem", color: C.muted }}>
+              {universityFilter
+                ? `Statistik ${perUniversity.find((e) => e.university_id === universityFilter)?.university?.name || "kampus terpilih"}`
+                : "Statistik seluruh kampus"}
+            </Typography>
+            <FilterSelect
+              value={universityFilter}
+              onChange={setUniversityFilter}
+              label="Universitas"
+              placeholder="Semua universitas"
+              minWidth={220}
+              options={[
+                { value: "", label: "Semua universitas" },
+                ...perUniversity.map((e) => ({
+                  value: e.university_id,
+                  label: e.university?.name || e.university_id,
+                })),
+              ]}
+            />
+          </Stack>
+
           <Box
             sx={{
               display: "grid",

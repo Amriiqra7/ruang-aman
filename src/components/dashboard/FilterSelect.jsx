@@ -7,6 +7,8 @@ import { C, inputSx } from './PortalUI';
 
 // One filter control for every page: a real Select, never a TextField+MenuItem.
 export function FilterSelect({ value, onChange, options, placeholder = 'Semua', minWidth = 180, ...rest }) {
+  // Height and border come from `inputSx`, which handles the Select root as
+  // well as the TextField wrapper, so a filter row is one even 44px line.
   return (
     <FormControl size="small" sx={{ minWidth, ...rest.sx }}>
       <Select

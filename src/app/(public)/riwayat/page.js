@@ -78,7 +78,7 @@ function RiwayatContent() {
 
   useEffect(() => {
     reportService
-      .mine()
+      .mine(undefined, { limit: 100 })
       .then((data) => setItems(Array.isArray(data) ? data : data?.data || []))
       .catch((e) => {
         if (e?.status === 423) {

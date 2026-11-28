@@ -13,9 +13,10 @@ import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
+import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
 import Avatar from '@mui/material/Avatar';
-import { HambergerMenu, LogoutCurve, CloseCircle, ArrowDown2, Grid1 } from 'iconsax-react';
+import { HambergerMenu, LogoutCurve, CloseCircle, ArrowDown2, ArrowRight2 } from 'iconsax-react';
 import { useAuth } from '@/context/AuthContext';
 import { C } from '@/components/dashboard/PortalUI';
 import { withToast } from '@/services/toastAction';
@@ -26,17 +27,6 @@ const RAIL_WIDTH = 76;
 
 const FLUSH_ROUTES = new Set(['/admin/dashboard']);
 
-const srOnly = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 const ROLE_LABEL = {
   super_admin: 'Super Admin',
@@ -44,24 +34,106 @@ const ROLE_LABEL = {
   satgas: 'Satgas',
 };
 
+// The trail root comes from the account's role, but only once the session has
+// been read: rendering the role during SSR and the id-less fallback on the
+// client is a hydration mismatch. Until then both sides render nothing.
+const BREADCRUMB_ROOT = {
+  super_admin: 'Superadmin',
+  admin: 'Admin',
+  satgas: 'Satgas',
+};
+
 const PAGE_TITLE = {
   dashboard: 'Dashboard',
   artikel: 'Artikel edukasi',
+  kategori: 'Kategori artikel',
   direktori: 'Direktori bantuan',
   pengguna: 'Pengguna',
   universitas: 'Universitas',
   'pengajuan-universitas': 'Pengajuan universitas',
   satgas: 'Satgas kampus',
   lokasi: 'Lokasi kejadian',
+  kasus: 'Kasus',
   new: 'Baru',
   edit: 'Ubah',
 };
 
+// The trail always starts at the portal's role name, never at a page segment:
+// "Admin > Universitas", "Satgas > Kasus", even on a nested detail route.
+const labelOf = (part) => PAGE_TITLE[part] || part;
+
 const titleFor = (pathname) => {
   const parts = (pathname || '').split('/').filter(Boolean);
+  // A detail segment is an opaque id, so the heading falls back to the section
+  // above it; a create/edit verb gets a "<section> baru" heading instead of a
+  // bare "Baru".
   const last = parts[parts.length - 1];
-  return PAGE_TITLE[last] || last || 'Ringkasan';
+  if (PAGE_TITLE[last]) return PAGE_TITLE[last];
+  const parent = parts[parts.length - 2];
+  if (last === 'new' || last === 'edit') {
+    const section = PAGE_TITLE[parent];
+    if (section) return last === 'new' ? `${section} baru` : `Ubah ${section.toLowerCase()}`;
+  }
+  return PAGE_TITLE[parent] || last || 'Ringkasan';
 };
+
+// Everything except the portal root gets a trail; on /admin/dashboard the
+// single "Admin > Dashboard" line would only repeat the page title.
+const isRootPage = (pathname) => {
+  const parts = (pathname || '').split('/').filter(Boolean);
+  return parts.length <= 2 && parts[parts.length - 1] === 'dashboard';
+};
+
+const DETAIL = { new: 'Baru', edit: 'Ubah' };
+
+// A trail entry from one path segment: a known section keeps its label, a
+// create/edit verb is spelled out, and anything else is an opaque id → "Detail".
+function segmentLabel(part) {
+  if (DETAIL[part]) return DETAIL[part];
+  return PAGE_TITLE[part] || 'Detail';
+}
+
+function Breadcrumb({ pathname, rootLabel }) {
+  const parts = (pathname || '').split('/').filter(Boolean);
+  const trail = parts.slice(1);
+
+  return (
+    <Stack
+      direction="row"
+      spacing={0.75}
+      sx={{ alignItems: 'center', mb: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}
+    >
+      <Typography sx={{ fontSize: '0.75rem', color: C.meta, flexShrink: 0 }}>
+        {rootLabel}
+      </Typography>
+      {trail.map((part, i) => {
+        const href = `/${parts.slice(0, i + 2).join('/')}`;
+        const last = i === trail.length - 1;
+        return (
+          <Stack key={href} direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+            <ArrowRight2 size={11} variant="Linear" color={C.meta} />
+            <Box
+              component={Link}
+              href={href}
+              sx={{
+                fontSize: '0.75rem',
+                fontWeight: last ? 600 : 500,
+                color: last ? C.ink : C.meta,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                '&:hover': { color: last ? C.ink : C.plum },
+              }}
+            >
+              {segmentLabel(part)}
+            </Box>
+          </Stack>
+        );
+      })}
+    </Stack>
+  );
+}
 
 export default function PortalShell({ nav = [], roleLabel, children }) {
   const pathname = usePathname();
@@ -69,6 +141,9 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
   const { user, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // A collapsed rail expands over the content on hover, like a temporary
+  // drawer, so labels are readable without giving up the narrow layout.
+  const [railHover, setRailHover] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
   const [mounted, setMounted] = useState(false);
   const pageTitle = titleFor(pathname);
@@ -166,7 +241,11 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                       color: 'inherit',
                     }}
                   >
-                    <Icon size={18} variant={active ? 'Bulk' : 'Linear'} color="currentColor" />
+                    <Icon
+                      size={isCollapsed ? 22 : 18}
+                      variant={active ? 'Bulk' : 'Linear'}
+                      color="currentColor"
+                    />
                   </ListItemIcon>
                 )}
                 {!isCollapsed && (
@@ -191,18 +270,23 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: C.canvas, overflowX: 'hidden' }}>
       <Box
         component="aside"
+        onMouseEnter={() => collapsed && setRailHover(true)}
+        onMouseLeave={() => setRailHover(false)}
         sx={{
-          width: collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH,
+          width: collapsed && !railHover ? RAIL_WIDTH : SIDEBAR_WIDTH,
           flexShrink: 0,
           display: { xs: 'none', md: 'block' },
-          position: 'sticky',
+          // Fixed, not sticky: the rail must stay put while the page scrolls.
+          position: 'fixed',
+          left: 0,
           top: 0,
           height: '100vh',
-          zIndex: 100,
-          transition: 'width 200ms ease',
+          zIndex: 130,
+          transition: 'width 180ms ease, box-shadow 180ms ease',
+          boxShadow: collapsed && railHover ? '0 12px 40px rgba(37, 37, 56, 0.16)' : 'none',
         }}
       >
-        {renderSidebar(collapsed)}
+        {renderSidebar(collapsed && !railHover)}
       </Box>
 
       <Drawer
@@ -214,7 +298,18 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
         {renderSidebar(false)}
       </Drawer>
 
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          // The rail is fixed, so the column owns its offset instead of relying
+          // on flex space.
+          ml: { xs: 0, md: `${collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH}px` },
+          transition: 'margin-left 180ms ease',
+        }}
+      >
         <Box
           component="header"
           sx={{
@@ -225,9 +320,15 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             px: { xs: 2, sm: 3, md: 4 },
             bgcolor: C.surface,
             borderBottom: `1px solid ${C.line}`,
-            position: 'sticky',
+            // Fixed, not sticky: the header must stay put, and `sticky` only
+            // holds while an ancestor happens to stretch to the viewport.
+            position: 'fixed',
             top: 0,
-            zIndex: 90,
+            right: 0,
+            left: { xs: 0, md: `${collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH}px` },
+            boxSizing: 'border-box',
+            zIndex: 110,
+            transition: 'left 180ms ease',
           }}
         >
           <IconButton
@@ -249,29 +350,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
           </IconButton>
 
           <Box sx={{ minWidth: 0, flex: 1 }} />
-
-          <Box
-            component={Link}
-            href="/"
-            sx={{
-              display: { xs: 'none', sm: 'inline-flex' },
-              alignItems: 'center',
-              gap: 0.75,
-              flexShrink: 0,
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              color: C.muted,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              px: 1.25,
-              py: 0.75,
-              borderRadius: '8px',
-              '&:hover': { bgcolor: C.subtle, color: C.plum },
-            }}
-          >
-            <Grid1 size={16} variant="Linear" />
-            Situs publik
-          </Box>
 
           <Box
             component="button"
@@ -363,12 +441,35 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             width: '100%',
             maxWidth: '100%',
             px: { xs: 2, sm: 3, md: 4 },
-            py: { xs: 2.5, md: 3.5 },
+            // 64px header + the old top padding.
+            pt: { xs: 'calc(64px + 20px)', md: 'calc(64px + 28px)' },
+            pb: { xs: 2.5, md: 3.5 },
           }}
         >
-          {/* Page heading stays for screen readers and SEO only; visually the
-              page starts with its content. */}
-          <Typography component="h1" sx={srOnly}>
+          {/* The trail sits above the page title and repeats its last step, so
+              the heading stays the anchor and the trail only adds location. */}
+          {!isRootPage(pathname) && (
+            <Breadcrumb
+              pathname={pathname}
+              rootLabel={
+                mounted && ready
+                  ? BREADCRUMB_ROOT[user?.role] || roleLabel || 'Portal'
+                  : ''
+              }
+            />
+          )}
+          <Typography
+            component="h1"
+            sx={{
+              fontFamily: 'var(--font-plus-jakarta), sans-serif',
+              fontSize: '1.35rem',
+              fontWeight: 700,
+              color: C.ink,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.25,
+              mb: 2.5,
+            }}
+          >
             {pageTitle}
           </Typography>
 

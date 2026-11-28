@@ -17,7 +17,7 @@ export default function EmergencyStrip() {
   useEffect(() => {
     let alive = true;
     publicService
-      .directory()
+      .directory({ limit: 100 })
       .then((data) => alive && setItems((Array.isArray(data) ? data : data?.data || []).filter((d) => d.is_emergency)))
       .catch(() => alive && setItems(DEMO_DIRECTORY.filter((d) => d.is_emergency)));
     return () => {

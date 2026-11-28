@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -10,29 +11,22 @@ import Alert from "@mui/material/Alert";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
-import Dialog from "@mui/material/Dialog";
 import Divider from "@mui/material/Divider";
 import {
   Building4,
-  DocumentDownload,
   SearchNormal1,
-  TickCircle,
-  CloseCircle,
-  Send2,
   RefreshCircle,
 } from "iconsax-react";
-import { superAdminService, formatDate } from "@/services/services";
-import { getToken } from "@/services/apiClient";
+import { superAdminService, formatDate, listRows, listMeta } from "@/services/services";
 import { withToast } from "@/services/toastAction";
 import { FilterSelect } from "@/components/dashboard/FilterSelect";
+import TablePager from "@/components/dashboard/TablePager";
 import {
   C,
   EmptyState,
-  LabeledField,
   StatusDotBadge,
   SurfaceCard,
   inputSx,
-  primaryBtnSx,
   secondaryBtnSx,
 } from "@/components/dashboard/PortalUI";
 
@@ -59,14 +53,15 @@ export default function AdminPengajuanPage() {
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [detail, setDetail] = useState(null);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
   const load = () => {
     superAdminService
-      .universityApplications()
-      .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
+      .universityApplications({ page, limit: 20 })
+      .then((data) => {
+        setRows(listRows(data));
+        setMeta(listMeta(data));
+      })
       .catch((e) => {
         setRows([]);
         setError(e.message || "Gagal memuat pengajuan universitas.");
@@ -75,7 +70,7 @@ export default function AdminPengajuanPage() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [page]);
 
   const filtered = useMemo(() => {
     if (!rows) return null;
@@ -91,38 +86,6 @@ export default function AdminPengajuanPage() {
     });
   }, [rows, statusFilter, search]);
 
-  const review = async (decision) => {
-    if (!detail) return;
-    if (decision === "reject" && !note.trim()) return;
-    setBusy(true);
-    const { ok, result } = await withToast(
-      superAdminService.reviewApplication(detail.id, {
-        decision,
-        ...(decision === "reject" ? { review_note: note.trim() } : {}),
-      }),
-      {
-        loading: "Menyimpan keputusan…",
-        success:
-          decision === "approve"
-            ? "Pengajuan disetujui."
-            : "Pengajuan ditolak.",
-      },
-    );
-    setBusy(false);
-    if (!ok) return;
-
-    const updated = result?.data || result;
-    // SMTP failure keeps the decision; surface it instead of claiming an email went out.
-    if (updated?.notification_status === "failed") {
-      setError(
-        'Keputusan tersimpan, tetapi email pemberitahuan gagal dikirim. Gunakan "Kirim ulang email".',
-      );
-    }
-    setDetail(null);
-    setNote("");
-    load();
-  };
-
   const resend = async (row) => {
     const { ok } = await withToast(
       superAdminService.notifyApplication(row.id),
@@ -132,33 +95,6 @@ export default function AdminPengajuanPage() {
       },
     );
     if (ok) load();
-  };
-
-  const downloadDoc = async (row) => {
-    // The endpoint accepts the JWT via ?token= and exposes Content-Disposition,
-    // so the real filename comes from the response rather than a guess.
-    const token = getToken();
-    const base =
-      process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
-      "https://ruang-aman-backend.vercel.app";
-    try {
-      const res = await fetch(
-        `${base}/api/superadmin/university-applications/${row.id}/document?token=${encodeURIComponent(token || "")}`,
-      );
-      if (!res.ok) throw new Error("Dokumen tidak dapat diunduh.");
-      const disposition = res.headers.get("content-disposition") || "";
-      const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-      const fileName = match ? decodeURIComponent(match[1]) : row.document_file_name;
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName || `dokumen-${row.id}`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err.message || "Dokumen tidak dapat diunduh.");
-    }
   };
 
   return (
@@ -262,8 +198,8 @@ export default function AdminPengajuanPage() {
                         noWrap
                       >
                         {[row.city, row.province].filter(Boolean).join(", ") ||
-                          "Lokasi belum diisi"}{" "}
-                        · @{row.admin_username}
+                          "Lokasi belum diisi"}
+                        {row.contact_email ? ` · ${row.contact_email}` : ""}
                       </Typography>
                     </Box>
                   </Stack>
@@ -283,18 +219,9 @@ export default function AdminPengajuanPage() {
                       tone={STATUS_TONE[row.status] || "neutral"}
                     />
                     <Button
+                      component={Link}
+                      href={`/admin/pengajuan-universitas/${row.id}`}
                       size="small"
-                      onClick={async () => {
-                        setDetail(row);
-                        setNote("");
-                        // The dedicated endpoint carries `email_domain` and the
-                        // file metadata without shipping the document body.
-                        try {
-                          const res = await superAdminService.universityApplication(row.id);
-                          const full = res?.data || res;
-                          if (full) setDetail((cur) => (cur?.id === row.id ? { ...row, ...full } : cur));
-                        } catch {}
-                      }}
                       sx={{
                         ...secondaryBtnSx,
                         py: 0.4,
@@ -321,186 +248,22 @@ export default function AdminPengajuanPage() {
                   sx={{ fontSize: "0.72rem", color: C.meta, mt: 1.25 }}
                 >
                   {row.document_file_name || "Tanpa dokumen"} · diajukan{" "}
-                  {formatDate(row.created_at_iso)}
+                  {formatDate(row.created_at)}
                   {row.review_note ? ` · catatan: ${row.review_note}` : ""}
                 </Typography>
               </Box>
             ))}
           </Stack>
         )}
+        <TablePager
+          page={meta.page}
+          totalPages={meta.totalPages}
+          totalItems={meta.totalItems}
+          onChange={setPage}
+          unit="pengajuan"
+        />
       </SurfaceCard>
 
-      <Dialog
-        open={Boolean(detail)}
-        onClose={() => setDetail(null)}
-        fullWidth
-        maxWidth="sm"
-        slotProps={{ paper: { sx: { borderRadius: "12px" } } }}
-      >
-        {detail && (
-          <Box sx={{ display: "flex", flexDirection: "column", maxHeight: "85vh" }}>
-            <Box
-              sx={{ px: 2.5, py: 1.75, borderBottom: `1px solid ${C.line}` }}
-            >
-              <Typography
-                sx={{ fontSize: "0.95rem", fontWeight: 600, color: C.ink }}
-              >
-                {detail.university_name}
-              </Typography>
-              <Typography sx={{ fontSize: "0.75rem", color: C.meta, mt: 0.25 }}>
-                {detail.id} · {STATUS_LABEL[detail.status] || detail.status}
-              </Typography>
-            </Box>
-
-            <Box sx={{ flex: 1, overflowY: "auto", p: 2.5 }}>
-              <Stack spacing={1.75}>
-                {[
-                  [
-                    "Kota / provinsi",
-                    [detail.city, detail.province].filter(Boolean).join(", ") ||
-                      "—",
-                  ],
-                  [
-                    "Pemegang akun",
-                    detail.contact_name || detail.admin_name || "—",
-                  ],
-                  ["Email", detail.admin_email || detail.contact_email || "—"],
-                  ["Kontak", detail.contact_phone || "—"],
-                  [
-                    "Domain email kampus",
-                    detail.email_domain || "Tanpa pembatasan domain",
-                  ],
-                  ["Diajukan", formatDate(detail.created_at)],
-                ].map(([label, value]) => (
-                  <Stack
-                    key={label}
-                    direction="row"
-                    spacing={2}
-                    sx={{ justifyContent: "space-between" }}
-                  >
-                    <Typography sx={{ fontSize: "0.75rem", color: C.meta }}>
-                      {label}
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontSize: "0.78rem",
-                        color: C.ink,
-                        textAlign: "right",
-                        wordBreak: "break-word",
-                        maxWidth: "62%",
-                      }}
-                    >
-                      {value}
-                    </Typography>
-                  </Stack>
-                ))}
-
-                {detail.reason && (
-                  <Box sx={{ pt: 1.75, borderTop: `1px solid ${C.hairline}` }}>
-                    <Typography
-                      sx={{ fontSize: "0.75rem", color: C.meta, mb: 0.5 }}
-                    >
-                      Alasan pengajuan
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontSize: "0.8rem",
-                        color: C.ink,
-                        lineHeight: 1.65,
-                        whiteSpace: "pre-line",
-                      }}
-                    >
-                      {detail.reason}
-                    </Typography>
-                  </Box>
-                )}
-
-                <Button
-                  onClick={() => downloadDoc(detail)}
-                  startIcon={<DocumentDownload size={15} variant="Linear" />}
-                  sx={{ ...secondaryBtnSx, alignSelf: "flex-start" }}
-                >
-                  Unduh dokumen persetujuan
-                </Button>
-
-                {detail.status === "pending" && (
-                  <Box sx={{ pt: 1.75, borderTop: `1px solid ${C.hairline}` }}>
-                    <LabeledField label="Catatan penolakan (wajib jika ditolak)">
-                      <TextField
-                        fullWidth
-                        size="small"
-                        multiline
-                        minRows={3}
-                        placeholder="Mohon lengkapi kembali dokumen yang diperlukan."
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        sx={inputSx}
-                      />
-                    </LabeledField>
-                  </Box>
-                )}
-              </Stack>
-            </Box>
-
-            <Stack
-              direction="row"
-              spacing={1.25}
-              sx={{
-                px: 2.5,
-                py: 2,
-                borderTop: `1px solid ${C.line}`,
-                justifyContent: "flex-end",
-              }}
-            >
-              <Button onClick={() => setDetail(null)} sx={secondaryBtnSx}>
-                Tutup
-              </Button>
-              {detail.status === "pending" ? (
-                <>
-                  <Button
-                    onClick={() => review("reject")}
-                    disabled={busy || !note.trim()}
-                    startIcon={<CloseCircle size={15} variant="Linear" />}
-                    sx={{
-                      ...secondaryBtnSx,
-                      color: C.rust,
-                      borderColor: "rgba(198, 40, 40, 0.25)",
-                      "&:hover": {
-                        bgcolor: C.rustSoft,
-                        borderColor: "rgba(198, 40, 40, 0.4)",
-                      },
-                    }}
-                  >
-                    Tolak
-                  </Button>
-                  <Button
-                    onClick={() => review("approve")}
-                    disabled={busy}
-                    variant="contained"
-                    startIcon={
-                      <TickCircle size={15} variant="Linear" color="#FFFFFF" />
-                    }
-                    sx={primaryBtnSx}
-                  >
-                    Setujui
-                  </Button>
-                </>
-              ) : canResend(detail) ? (
-                <Button
-                  onClick={() => resend(detail)}
-                  variant="contained"
-                  startIcon={
-                    <Send2 size={15} variant="Linear" color="#FFFFFF" />
-                  }
-                  sx={primaryBtnSx}
-                >
-                  Kirim ulang email
-                </Button>
-              ) : null}
-            </Stack>
-          </Box>
-        )}
-      </Dialog>
     </Box>
   );
 }

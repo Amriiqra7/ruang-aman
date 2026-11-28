@@ -1,6 +1,5 @@
-import ArticleForm from '@/components/dashboard/ArticleForm';
+import ArtikelEditView from './ArtikelEditView';
 
-export default async function ArtikelEditPage({ params }) {
-  const { id } = await params;
-  return <ArticleForm articleId={id} />;
+export default function ArtikelEditPage() {
+  return <ArtikelEditView />;
 }

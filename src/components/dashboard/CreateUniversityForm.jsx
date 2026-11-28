@@ -12,8 +12,11 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Typography from '@mui/material/Typography';
+import Slider from '@mui/material/Slider';
 import { ArrowLeft } from 'iconsax-react';
 import RegionPicker from '@/components/common/RegionPicker';
+import MapPicker from '@/components/dashboard/MapPicker';
+import { regionCenter } from '@/lib/regionCenter';
 import { superAdminService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import {
@@ -42,10 +45,13 @@ export default function CreateUniversityForm() {
   const [admins, setAdmins] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Region pick moves the map view; it does not set the campus point, which
+  // still needs one deliberate click.
+  const [mapFocus, setMapFocus] = useState(null);
 
   useEffect(() => {
     superAdminService
-      .users()
+      .users({ limit: 100 })
       .then((data) => {
         const list = Array.isArray(data) ? data : data?.data || [];
         setAdmins(list.filter((u) => u.role === 'admin' && !u.university_id));
@@ -162,42 +168,81 @@ export default function CreateUniversityForm() {
             <LabeledField label="Wilayah">
               <RegionPicker
                 value={{ province_id: form.province_id, city_id: form.city_id }}
-                onChange={({ province_id, city_id }) => setForm((f) => ({ ...f, province_id, city_id }))}
+                onChange={({ province_id, city_id }) => {
+                  setForm((f) => ({ ...f, province_id, city_id }));
+                }}
+                onRegionChange={(r) => setMapFocus(regionCenter(r))}
               />
             </LabeledField>
 
-            {/* Optional campus point; the campus admin can refine it later. */}
+            {/* Point and reach are picked on the map; the number inputs stay
+                read-only so the pin and the stored coordinates cannot drift. */}
+            <LabeledField
+              label="Titik kampus dan radius"
+              hint="Klik peta untuk menaruh penanda. Koordinat dan radius terisi otomatis."
+            >
+              <MapPicker
+                latitude={form.latitude}
+                longitude={form.longitude}
+                radius={Number(form.radius) || 0}
+                height={300}
+                focus={mapFocus}
+                focusZoom={10}
+                onPick={(lat, lng) =>
+                  setForm((f) => ({
+                    ...f,
+                    latitude: lat.toFixed(6),
+                    longitude: lng.toFixed(6),
+                    // A first click with no radius yet needs a visible circle.
+                    radius: f.radius === '' ? '500' : f.radius,
+                  }))
+                }
+              />
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={2}
+                sx={{ alignItems: { sm: 'center' }, mt: 2 }}
+              >
+                <Typography sx={{ fontSize: '0.8rem', fontWeight: 600, color: C.ink, minWidth: 130 }}>
+                  Radius {Number(form.radius) || 0} m
+                </Typography>
+                <Slider
+                  min={100}
+                  max={5000}
+                  step={50}
+                  value={Number(form.radius) || 500}
+                  onChange={(_, v) => setForm((f) => ({ ...f, radius: String(v) }))}
+                  aria-label="Radius kampus"
+                  sx={{ flex: 1 }}
+                />
+              </Stack>
+            </LabeledField>
+
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <LabeledField label="Latitude" sx={{ flex: 1 }}>
                 <TextField
                   fullWidth
-                  type="number"
-                  placeholder="-6.891234"
+                  disabled
+                  placeholder="Terisi dari peta"
                   value={form.latitude}
-                  onChange={(e) => setForm((f) => ({ ...f, latitude: e.target.value }))}
-                  slotProps={{ htmlInput: { step: 'any', min: -90, max: 90 } }}
                   sx={inputSx}
                 />
               </LabeledField>
               <LabeledField label="Longitude" sx={{ flex: 1 }}>
                 <TextField
                   fullWidth
-                  type="number"
-                  placeholder="107.610567"
+                  disabled
+                  placeholder="Terisi dari peta"
                   value={form.longitude}
-                  onChange={(e) => setForm((f) => ({ ...f, longitude: e.target.value }))}
-                  slotProps={{ htmlInput: { step: 'any', min: -180, max: 180 } }}
                   sx={inputSx}
                 />
               </LabeledField>
               <LabeledField label="Radius (m)" sx={{ width: { sm: 140 } }}>
                 <TextField
                   fullWidth
-                  type="number"
-                  placeholder="1000"
+                  disabled
+                  placeholder="Dari peta"
                   value={form.radius}
-                  onChange={(e) => setForm((f) => ({ ...f, radius: e.target.value }))}
-                  slotProps={{ htmlInput: { min: 0 } }}
                   sx={inputSx}
                 />
               </LabeledField>

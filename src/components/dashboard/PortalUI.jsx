@@ -33,17 +33,27 @@ export const C = {
   mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 };
 
+// One control style for TextField, Select and Autocomplete.
+//
+// The selector has to be written twice: a TextField applies `sx` to its
+// FormControl, so the input root is a *descendant*; a Select applies `sx` to
+// the input root itself. Only the descendant form was present, so every
+// `FilterSelect` lost its border and height.
+const inputRootSx = {
+  borderRadius: '6px',
+  fontSize: '0.84rem',
+  bgcolor: '#FFFFFF',
+  '& fieldset': { borderColor: C.line },
+  '&:hover fieldset': { borderColor: C.line },
+  '&.Mui-focused fieldset': { borderColor: C.plum },
+  // A small control is 40px in MUI; pin every variant to the same 44px row.
+  '&.MuiInputBase-sizeSmall': { height: 44 },
+  '&:not(.MuiInputBase-multiline)': { height: 44 },
+};
+
 export const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '6px',
-    fontSize: '0.84rem',
-    bgcolor: '#FFFFFF',
-    '& fieldset': { borderColor: C.line },
-    '&:hover fieldset': { borderColor: C.line },
-    '&.Mui-focused fieldset': { borderColor: C.plum },
-    // One control height across inputs, selects and filter rows.
-    '&:not(.MuiInputBase-multiline)': { height: 44 },
-  },
+  '& .MuiOutlinedInput-root': inputRootSx,
+  '&.MuiOutlinedInput-root': inputRootSx,
 };
 
 export const primaryBtnSx = {
@@ -141,7 +151,7 @@ export function PageHeader({ title, action }) {
 }
 
 export function MetricStrip({ items = [] }) {
-  const cols = Math.min(items.length, 4);
+  const cols = Math.min(items.length, 5);
   return (
     <Box
       sx={{
@@ -228,15 +238,17 @@ export function SurfaceCard({ title, action, noPadding = false, sx, children }) 
   );
 }
 
+// Soft mint pill with darker text, matching the status chip in the design:
+// generous horizontal padding, no border, no dot.
 const STATUS_MAP = {
-  neutral: { text: C.muted, bg: '#F4F3F8' },
-  info: { text: C.plum, bg: C.plumSoft },
-  success: { text: '#166534', bg: C.emeraldSoft },
-  warning: { text: '#92400E', bg: C.amberSoft },
-  danger: { text: '#991B1B', bg: C.rustSoft },
+  neutral: { text: '#6B6780', bg: '#F2F1F5' },
+  info: { text: '#3B3560', bg: '#EAE7F1' },
+  success: { text: '#22744F', bg: '#E4F4EA' },
+  warning: { text: '#8A5A08', bg: '#FBF1DD' },
+  danger: { text: '#A32D21', bg: '#FCE9E6' },
 };
 
-// Name kept for existing imports; the leading dot was removed by request.
+// Pill badge: the tint carries the grouping, the label carries the state.
 export function StatusDotBadge({ label, tone = 'neutral' }) {
   const colors = STATUS_MAP[tone] || STATUS_MAP.neutral;
   return (
@@ -245,14 +257,17 @@ export function StatusDotBadge({ label, tone = 'neutral' }) {
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        px: 1,
-        py: 0.35,
-        borderRadius: '4px',
+        px: 1.5,
+        py: 0.5,
+        minHeight: 24,
+        borderRadius: 99,
         bgcolor: colors.bg,
         color: colors.text,
-        fontSize: '0.74rem',
+        border: '1px solid transparent',
+        fontSize: '0.72rem',
         fontWeight: 600,
-        lineHeight: 1,
+        lineHeight: 1.35,
+        letterSpacing: '0.01em',
         whiteSpace: 'nowrap',
       }}
     >

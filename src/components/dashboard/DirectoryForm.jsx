@@ -8,6 +8,7 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Select from '@mui/material/Select';
+import Checkbox from '@mui/material/Checkbox';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -15,9 +16,8 @@ import IosSwitch from './IosSwitch';
 import Typography from '@mui/material/Typography';
 import { ArrowLeft } from 'iconsax-react';
 import toast from 'react-hot-toast';
-import { publicService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
-import { useAuth } from '@/context/AuthContext';
+import { useUniversityFilter } from '@/hooks/useUniversityFilter';
 import {
   C,
   LabeledField,
@@ -26,6 +26,49 @@ import {
   primaryBtnSx,
   secondaryBtnSx,
 } from '@/components/dashboard/PortalUI';
+
+const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+// A day row is either closed or carries both times; the backend rejects
+// half-filled days, so the form keeps the pair in one object.
+const emptySchedule = () =>
+  Object.fromEntries(DAYS.map((d) => [d, { open: false, start_time: '08:00', end_time: '16:00' }]));
+
+// Old rows stored one day-range + one start/end pair. Map them onto the day
+// grid so editing an existing service does not silently drop its hours.
+function scheduleFrom(row) {
+  const base = emptySchedule();
+  const legacyDays = String(row?.service_days || '');
+  if (!legacyDays && !row?.service_start_time) return base;
+
+  const picked = [];
+  if (DAYS.some((d) => legacyDays.includes(d))) {
+    DAYS.forEach((d) => legacyDays.includes(d) && picked.push(d));
+  } else if (/senin/i.test(legacyDays) && /jumat/i.test(legacyDays)) {
+    picked.push(...DAYS.slice(0, 5));
+  }
+  if (!legacyDays && row?.service_start_time) picked.push(...DAYS.slice(0, 5));
+
+  picked.forEach((d) => {
+    base[d] = {
+      open: true,
+      start_time: row?.service_start_time || '08:00',
+      end_time: row?.service_end_time || '16:00',
+    };
+  });
+  return base;
+}
+
+// Only open days are sent; the API rejects an end time that is not after start.
+function schedulePayload(schedule) {
+  const out = {};
+  for (const [day, value] of Object.entries(schedule || {})) {
+    if (value?.open && value.start_time && value.end_time) {
+      out[day] = { start_time: value.start_time, end_time: value.end_time };
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 const EMPTY = {
   name: '',
@@ -55,42 +98,65 @@ const CATEGORIES = [
 // `lockUniversity` hides the campus selector because scope comes from the JWT.
 export default function DirectoryForm({ service, lockUniversity = false, entryId, basePath }) {
   const router = useRouter();
-  const { user } = useAuth();
-  const ownUniversityId = user?.university_id || '';
   const isEdit = Boolean(entryId);
   const [form, setForm] = useState(isEdit ? null : EMPTY);
+  const [schedule, setSchedule] = useState(emptySchedule());
   const [universities, setUniversities] = useState([]);
+  // Same remembered campus as the list page; the owner field is only shown if
+  // the form is opened without one.
+  const [rememberedUniversity] = useUniversityFilter('direktori');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (lockUniversity) return;
     service
-      .universities()
+      .universities({ limit: 100 })
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
   }, [lockUniversity, service]);
 
+  // A new service belongs to the campus picked on the list page, so the form
+  // never asks for it again; the id still rides in the payload.
+  useEffect(() => {
+    if (isEdit || lockUniversity || !rememberedUniversity) return;
+    setForm((f) => (f ? { ...f, university_id: rememberedUniversity } : f));
+  }, [isEdit, lockUniversity, rememberedUniversity]);
+
   useEffect(() => {
     if (!isEdit) return;
-    const params = { university_id: lockUniversity ? ownUniversityId : undefined };
-    publicService
-      .directory(params)
-      .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        const row = list.find((d) => String(d.id) === String(entryId));
+    // One entry, fetched directly: the list form would hide a 404 behind an
+    // empty array and make "milik kampus lain" look like "tidak ada".
+    service
+      .directoryEntry(entryId)
+      .then((res) => {
+        const row = res?.data || res;
         if (!row) {
           setError('Layanan tidak ditemukan.');
           setForm(EMPTY);
           return;
         }
         setForm({ ...EMPTY, ...row });
+        // New rows carry `service_schedule`; legacy rows fall back to the
+        // single day-range fields so their hours are not lost on edit.
+        setSchedule(
+          row.service_schedule && Object.keys(row.service_schedule).length
+            ? Object.fromEntries(
+                DAYS.map((d) => [
+                  d,
+                  row.service_schedule[d]
+                    ? { open: true, ...row.service_schedule[d] }
+                    : { open: false, start_time: '08:00', end_time: '16:00' },
+                ])
+              )
+            : scheduleFrom(row)
+        );
       })
       .catch((e) => {
         setError(e.message || 'Gagal memuat layanan.');
         setForm(EMPTY);
       });
-  }, [entryId, isEdit, lockUniversity, ownUniversityId]);
+  }, [entryId, isEdit, service]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -105,9 +171,16 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       toast.error('Pilih universitas pemilik layanan ini.');
       return;
     }
-    const hours = [form.service_days, form.service_start_time, form.service_end_time].filter(Boolean);
-    if (hours.length > 0 && hours.length < 3) {
-      toast.error('Isi hari, jam mulai, dan jam selesai sekaligus.');
+    // Closed days are already dropped; a day left open needs both times, and
+    // an end time that is not after the start time is refused here rather than
+    // by the server.
+    const openDays = DAYS.filter((d) => schedule[d]?.open);
+    if (openDays.some((d) => !schedule[d].start_time || !schedule[d].end_time)) {
+      toast.error('Lengkapi jam mulai dan jam selesai pada hari yang dibuka.');
+      return;
+    }
+    if (openDays.some((d) => schedule[d].end_time <= schedule[d].start_time)) {
+      toast.error('Jam selesai harus lebih besar daripada jam mulai.');
       return;
     }
     if (!form.phone.trim() && !form.whatsapp.trim()) {
@@ -120,14 +193,7 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       city_or_unit: form.city_or_unit,
       phone: form.phone,
       whatsapp: form.whatsapp,
-      service_hour: form.service_hour,
-      ...(form.service_days || form.service_start_time || form.service_end_time
-        ? {
-            service_days: form.service_days,
-            service_start_time: form.service_start_time,
-            service_end_time: form.service_end_time,
-          }
-        : {}),
+      service_schedule: schedulePayload(schedule),
       description: form.description,
       is_emergency: Boolean(form.is_emergency),
       ...(lockUniversity ? {} : { university_id: form.university_id }),
@@ -162,7 +228,7 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       <SurfaceCard>
         <Box component="form" onSubmit={save}>
           <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
-            {!lockUniversity && (
+            {!lockUniversity && !rememberedUniversity && (
               <LabeledField label="Universitas pemilik">
                 <FormControl fullWidth>
                   <Select
@@ -227,46 +293,84 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <LabeledField label="Telepon" sx={{ flex: 1 }}>
-                <TextField fullWidth value={form.phone} onChange={set('phone')} sx={inputSx} />
+                <TextField fullWidth placeholder="0812xxxxxxx" value={form.phone} onChange={set('phone')} sx={inputSx} />
               </LabeledField>
               <LabeledField label="WhatsApp" sx={{ flex: 1 }}>
-                <TextField fullWidth value={form.whatsapp} onChange={set('whatsapp')} sx={inputSx} />
+                <TextField fullWidth placeholder="0812xxxxxxx" value={form.whatsapp} onChange={set('whatsapp')} sx={inputSx} />
               </LabeledField>
             </Stack>
 
-            {/* Operating hours are day + start + end; the backend wants all
-                three together or none. */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2 }}>
-              <LabeledField label="Hari operasional">
-                <TextField
-                  fullWidth
-                  placeholder="Senin-Jumat"
-                  value={form.service_days}
-                  onChange={set('service_days')}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Jam mulai">
-                <TextField
-                  fullWidth
-                  type="time"
-                  value={form.service_start_time}
-                  onChange={set('service_start_time')}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  sx={inputSx}
-                />
-              </LabeledField>
-              <LabeledField label="Jam selesai">
-                <TextField
-                  fullWidth
-                  type="time"
-                  value={form.service_end_time}
-                  onChange={set('service_end_time')}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  sx={inputSx}
-                />
-              </LabeledField>
-            </Box>
+            {/* One row per day: a service can open at different hours on
+                different days, which the old single day-range could not express. */}
+            <LabeledField
+              label="Jadwal layanan"
+              hint="Buka hari yang dilayani, lalu isi jam mulai dan selesai. Hari tertutup tidak dikirim."
+            >
+              <Box
+                sx={{
+                  border: `1px solid ${C.line}`,
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                }}
+              >
+                {DAYS.map((day, idx) => {
+                  const row = schedule[day];
+                  const update = (patch) =>
+                    setSchedule((sched) => ({ ...sched, [day]: { ...sched[day], ...patch } }));
+                  return (
+                    <Stack
+                      key={day}
+                      direction={{ xs: 'column', sm: 'row' }}
+                      spacing={{ xs: 1, sm: 1.5 }}
+                      sx={{
+                        alignItems: { sm: 'center' },
+                        px: 1.5,
+                        py: 1,
+                        bgcolor: row.open ? C.surface : C.subtle,
+                        borderTop: idx === 0 ? 'none' : `1px solid ${C.hairline}`,
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 130 }}>
+                        <Checkbox
+                          size="small"
+                          checked={row.open}
+                          onChange={(e) => update({ open: e.target.checked })}
+                          slotProps={{ input: { 'aria-label': `Buka layanan hari ${day}` } }}
+                          sx={{ p: 0.5 }}
+                        />
+                        <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: C.ink }}>
+                          {day}
+                        </Typography>
+                      </Stack>
+
+                      {row.open ? (
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <TextField
+                            type="time"
+                            size="small"
+                            value={row.start_time}
+                            onChange={(e) => update({ start_time: e.target.value })}
+                            slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': `Jam mulai ${day}` } }}
+                            sx={{ ...inputSx, width: 118 }}
+                          />
+                          <Typography sx={{ fontSize: '0.8rem', color: C.meta }}>s.d.</Typography>
+                          <TextField
+                            type="time"
+                            size="small"
+                            value={row.end_time}
+                            onChange={(e) => update({ end_time: e.target.value })}
+                            slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': `Jam selesai ${day}` } }}
+                            sx={{ ...inputSx, width: 118 }}
+                          />
+                        </Stack>
+                      ) : (
+                        <Typography sx={{ fontSize: '0.78rem', color: C.meta }}>Tutup</Typography>
+                      )}
+                    </Stack>
+                  );
+                })}
+              </Box>
+            </LabeledField>
 
             <LabeledField label="Deskripsi">
               <TextField

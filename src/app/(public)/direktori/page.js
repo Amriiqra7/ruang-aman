@@ -22,6 +22,7 @@ import Chip from '@mui/material/Chip';
 import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity } from 'iconsax-react';
 import { useAuth } from '@/context/AuthContext';
 import { publicService, universityService } from '@/services/services';
+import { scheduleText } from '@/lib/directoryHours';
 import { DEMO_DIRECTORY, withFallback } from '@/services/demoData';
 
 // Categories come from the API; these only seed the filter when it is empty.
@@ -174,7 +175,7 @@ function ServiceCard({ item, onDetail }) {
                 Ketersediaan
               </Typography>
               <Typography sx={{ fontSize: '11px', fontWeight: 500, color: '#626477' }}>
-                {item.service_hour || 'Sen–Jum · 08.00–16.00'}
+                {scheduleText(item)}
               </Typography>
             </Stack>
           </Stack>
@@ -259,7 +260,7 @@ export default function DirektoriPage() {
     if (!ready || !user) return;
     let alive = true;
     publicService
-      .directory({ university_id: user.university_id })
+      .directory({ university_id: user.university_id, limit: 100 })
       .then((data) => alive && setItems(withFallback(Array.isArray(data) ? data : data?.data, DEMO_DIRECTORY)))
       .catch(() => alive && setItems(DEMO_DIRECTORY));
     return () => {
@@ -743,7 +744,7 @@ export default function DirektoriPage() {
                 <Stack direction="row" spacing={1}>
                   <Typography sx={{ fontSize: 12, color: '#85818C', width: 120 }}>Jam Layanan:</Typography>
                   <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#252538' }}>
-                    {selectedItem.service_hour || '-'}
+                    {scheduleText(selectedItem) || '-'}
                   </Typography>
                 </Stack>
                 {selectedItem.phone && (

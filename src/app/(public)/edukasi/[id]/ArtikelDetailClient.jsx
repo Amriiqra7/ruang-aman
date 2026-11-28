@@ -14,6 +14,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Alert from '@mui/material/Alert';
 import { ArrowLeft, Clock, Book1 } from 'iconsax-react';
 import { publicService } from '@/services/services';
+import { sanitizeArticleHtml } from '@/lib/articleHtml';
 import { DEMO_ARTICLES } from '@/services/demoData';
 
 export default function ArtikelDetailClient({ initialId }) {
@@ -111,17 +112,31 @@ export default function ArtikelDetailClient({ initialId }) {
 
             <Divider sx={{ mb: 3 }} />
 
-            <Typography
+            {/* Authored as HTML by the rich text editor; legacy plain-text
+                articles are escaped and turned into paragraphs. */}
+            <Box
               sx={{
-                whiteSpace: 'pre-wrap',
-                overflowWrap: 'anywhere',
-                wordBreak: 'break-word',
                 fontSize: 15.5,
                 lineHeight: 1.85,
+                color: 'inherit',
+                overflowWrap: 'anywhere',
+                '& h2': { fontSize: '1.35rem', fontWeight: 700, mt: 3, mb: 1.25 },
+                '& h3': { fontSize: '1.12rem', fontWeight: 700, mt: 2.5, mb: 1 },
+                '& p': { my: 1.25 },
+                '& blockquote': {
+                  borderLeft: '3px solid #514B7D',
+                  pl: 2,
+                  my: 2,
+                  color: 'text.secondary',
+                },
+                '& ul, & ol': { pl: 3.5, my: 1.5 },
+                '& li': { my: 0.5 },
+                '& a': { color: '#514B7D', textDecoration: 'underline' },
               }}
-            >
-              {article.content || 'Materi belum tersedia.'}
-            </Typography>
+              dangerouslySetInnerHTML={{
+                __html: sanitizeArticleHtml(article.content || 'Materi belum tersedia.'),
+              }}
+            />
           </Box>
         )}
 

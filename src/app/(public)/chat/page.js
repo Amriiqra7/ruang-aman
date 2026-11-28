@@ -179,6 +179,7 @@ function ChatContent() {
         const data = await chatService.messages({
           case_code: caseCode,
           pin: token ? undefined : pin,
+          limit: 100,
         });
         setMessages(normalize(data));
         setError('');

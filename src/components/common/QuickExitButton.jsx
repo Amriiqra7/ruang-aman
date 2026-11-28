@@ -28,6 +28,7 @@ export default function QuickExitButton({ inline = false }) {
     <Button
       onClick={handleExit}
       variant="contained"
+      className="ra-pressable"
       aria-label="Keluar Cepat dari situs demi keamanan"
       sx={{
         width: 129,

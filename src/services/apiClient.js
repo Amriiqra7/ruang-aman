@@ -54,7 +54,11 @@ async function executeRequest(fullUrl, { method = 'GET', body, headers = {}, ...
     data = { message: type.includes('text/html') || !clean ? '' : clean };
   }
 
-  if (!res.ok) {
+  // Some endpoints answer 200 with `{success:false, message}` — a refused
+  // action is still a failure, and callers must not report it as a success.
+  const refused = data && data.success === false;
+
+  if (!res.ok || refused) {
     // Only an authenticated request losing its session counts as expiry. Public
     // endpoints (e.g. /reports/track with a wrong PIN) also answer 401, and
     // those must surface as a normal error instead of a logout + redirect.
@@ -70,7 +74,9 @@ async function executeRequest(fullUrl, { method = 'GET', body, headers = {}, ...
         }
       }
     }
-    const err = new Error(data.message || 'Terjadi kendala. Silakan coba lagi.');
+    const err = new Error(
+      data.message || 'Terjadi kendala. Silakan coba lagi.'
+    );
     err.status = res.status;
     err.data = data;
     throw err;

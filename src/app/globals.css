@@ -31,3 +31,120 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   font-family: inherit;
   z-index: 0;
 }
+
+/* ---------- Public surface motion ---------- */
+/* Layout is deliberately untouched: these rules only add transition and press
+   feedback, so spacing, sizes and colours stay exactly as designed. */
+
+:root {
+  /* Custom curves; CSS's built-in ease-out is too weak to read as intentional. */
+  --ra-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ra-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* A press should be felt, not seen: 0.97 is enough to confirm the tap. */
+.ra-pressable {
+  transition: transform 140ms var(--ra-ease-out), box-shadow 200ms var(--ra-ease-out);
+}
+.ra-pressable:active {
+  transform: scale(0.97);
+}
+
+/* Hover lift for cards. Gated to devices with a real pointer: on touch, :hover
+   fires on tap and the card would jump under the finger. */
+@media (hover: hover) and (pointer: fine) {
+  .ra-lift {
+    transition: transform 220ms var(--ra-ease-out), box-shadow 220ms var(--ra-ease-out);
+  }
+  .ra-lift:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Links underline as a growing line instead of a jarring style swap. */
+.ra-underline {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 220ms var(--ra-ease-out);
+  padding-bottom: 1px;
+}
+.ra-underline:hover {
+  background-size: 100% 1px;
+}
+
+/* Respect the system setting: keep the colour/opacity cues, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .ra-pressable,
+  .ra-lift,
+  .ra-underline {
+    transition-duration: 0.01ms;
+  }
+  .ra-pressable:active,
+  .ra-lift:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Route transitions (Next.js App Router + React ViewTransition) ----------
+   Forward navigation slides new content in from the right, back navigation from
+   the left. Direction encodes depth, so the user can tell whether they moved
+   deeper or returned. Untyped transitions (refresh, Suspense, browser back)
+   stay unanimated via default="none" on the wrapper. */
+
+::view-transition-old(.ra-nav-forward) {
+  --slide-offset: -60px;
+  animation:
+    150ms ease-in both ra-fade reverse,
+    400ms ease-in-out both ra-slide reverse;
+}
+::view-transition-new(.ra-nav-forward) {
+  --slide-offset: 60px;
+  animation:
+    210ms ease-out 150ms both ra-fade,
+    400ms ease-in-out both ra-slide;
+}
+::view-transition-old(.ra-nav-back) {
+  --slide-offset: 60px;
+  animation:
+    150ms ease-in both ra-fade reverse,
+    400ms ease-in-out both ra-slide reverse;
+}
+::view-transition-new(.ra-nav-back) {
+  --slide-offset: -60px;
+  animation:
+    210ms ease-out 150ms both ra-fade,
+    400ms ease-in-out both ra-slide;
+}
+
+/* Blur bridges the gap between two overlapping states during a crossfade. */
+@keyframes ra-fade {
+  from {
+    filter: blur(3px);
+    opacity: 0;
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+@keyframes ra-slide {
+  from {
+    transform: translateX(var(--slide-offset));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Reduced motion keeps the crossfade and drops the travel. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.ra-nav-forward),
+  ::view-transition-new(.ra-nav-forward),
+  ::view-transition-old(.ra-nav-back),
+  ::view-transition-new(.ra-nav-back) {
+    animation: 200ms ease both ra-fade;
+  }
+}

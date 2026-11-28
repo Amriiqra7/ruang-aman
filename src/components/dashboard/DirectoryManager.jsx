@@ -27,7 +27,10 @@ import { Add, Edit2, Trash, SearchNormal1 } from 'iconsax-react';
 
 import { withToast } from '@/services/toastAction';
 import { FilterSelect } from '@/components/dashboard/FilterSelect';
-import { publicService } from '@/services/services';
+import TablePager from '@/components/dashboard/TablePager';
+import UniversityPickerPanel from '@/components/dashboard/UniversityPickerPanel';
+import { useUniversityFilter } from '@/hooks/useUniversityFilter';
+import { publicService, listRows, listMeta } from '@/services/services';
 import {
   C,
   EmptyState,
@@ -68,28 +71,37 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [universities, setUniversities] = useState([]);
-  const [universityFilter, setUniversityFilter] = useState('');
+  const [universityFilter, setUniversityFilter] = useUniversityFilter('direktori');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
   useEffect(() => {
     // Campus admins cannot list universities; their scope is the JWT.
     if (lockUniversity) return;
     service
-      .universities()
+      .universities({ limit: 100 })
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
   }, [lockUniversity, service]);
 
   const load = () => {
+    // Super Admin must pick a campus before any directory rows load; campus
+    // admin scope comes from its JWT and is always present.
+    if (!lockUniversity && !universityFilter) {
+      setRows(null);
+      return;
+    }
     // Campus admin reads the public list for its own university; Super Admin
     // uses the admin namespace and may filter.
     const params = lockUniversity
-      ? { university_id: universityId }
-      : universityFilter
-        ? { university_id: universityFilter }
-        : undefined;
+      ? { university_id: universityId, page, limit: 20 }
+      : { university_id: universityFilter, page, limit: 20 };
     const call = lockUniversity ? publicService.directory(params) : service.directory(params);
     call
-      .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
+      .then((data) => {
+        setRows(listRows(data));
+        setMeta(listMeta(data));
+      })
       .catch((e) => {
         setRows([]);
         setError(e.message || 'Gagal memuat direktori.');
@@ -98,6 +110,11 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
 
   useEffect(() => {
     load();
+  }, [universityFilter, page]);
+
+  // A new campus means a new result set; start it from page one.
+  useEffect(() => {
+    setPage(1);
   }, [universityFilter]);
 
   const remove = async () => {
@@ -126,10 +143,24 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
     });
   }, [rows, categoryFilter, search]);
 
-  const hasFilter = search || categoryFilter || universityFilter;
+  // "Reset" clears the table filters only; the campus stays chosen, and the
+  // separate action below is what changes it.
+  const hasFilter = Boolean(search || categoryFilter);
 
   return (
     <Box>
+      {/* Super Admin must choose a campus first; until then the page shows one
+          centred selector and nothing else (no toolbar, no empty table). */}
+      {!lockUniversity && !universityFilter ? (
+        <UniversityPickerPanel
+          value={universityFilter}
+          onChange={setUniversityFilter}
+          universities={universities}
+          title="Pilih universitas untuk melihat direktori"
+          description="Direktori bantuan berisi layanan milik satu kampus. Pilih kampusnya dulu, lalu kelola layanannya di sini."
+        />
+      ) : (
+        <>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
         <Button
           component={Link}
@@ -179,24 +210,18 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
             options={TYPE_FILTERS}
           />
           {!lockUniversity && (
-            <FilterSelect
-              value={universityFilter}
-              onChange={setUniversityFilter}
-              label="Universitas"
-              placeholder="Semua universitas"
-              minWidth={180}
-              options={[
-                { value: '', label: 'Semua universitas' },
-                ...universities.map((u) => ({ value: u.id, label: u.name })),
-              ]}
-            />
+            <Button
+              onClick={() => setUniversityFilter('')}
+              sx={{ ...secondaryBtnSx, whiteSpace: 'nowrap', flexShrink: 0 }}
+            >
+              Ganti universitas
+            </Button>
           )}
           {hasFilter && (
             <Button
               onClick={() => {
                 setSearch('');
                 setCategoryFilter('');
-                setUniversityFilter('');
               }}
               sx={{ ...secondaryBtnSx, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
@@ -320,7 +345,16 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
             </Table>
           </TableContainer>
         )}
+        <TablePager
+          page={meta.page}
+          totalPages={meta.totalPages}
+          totalItems={meta.totalItems}
+          onChange={setPage}
+          unit="layanan"
+        />
       </SurfaceCard>
+        </>
+      )}
 
 
 

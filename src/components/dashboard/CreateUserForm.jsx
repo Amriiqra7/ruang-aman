@@ -13,7 +13,8 @@ import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Typography from '@mui/material/Typography';
 import { ArrowLeft } from 'iconsax-react';
-import { superAdminService } from '@/services/services';
+import { superAdminService, listRows } from '@/services/services';
+import { useUniversityFilter } from '@/hooks/useUniversityFilter';
 import { withToast } from '@/services/toastAction';
 import {
   C,
@@ -44,6 +45,9 @@ const ROLES = [
 
 export default function CreateUserForm() {
   const router = useRouter();
+  // The campus chosen on the list page is the campus the new account joins:
+  // the form shows it read-only instead of asking for it again.
+  const [universityFilter] = useUniversityFilter('pengguna');
   const [form, setForm] = useState(EMPTY);
   const [universities, setUniversities] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -51,10 +55,21 @@ export default function CreateUserForm() {
 
   useEffect(() => {
     superAdminService
-      .universities()
-      .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
+      .universities({ limit: 100 })
+      .then((data) => setUniversities(listRows(data)))
       .catch(() => setUniversities([]));
   }, []);
+
+  // Prefer the remembered campus, else the first one so a form opened directly
+  // still has a valid target.
+  useEffect(() => {
+    if (form.university_id) return;
+    const initial = universityFilter || universities[0]?.id || '';
+    if (initial) setForm((f) => ({ ...f, university_id: initial }));
+  }, [universityFilter, universities, form.university_id]);
+
+  const campusName =
+    universities.find((u) => u.id === form.university_id)?.name || 'Belum ada universitas';
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -64,7 +79,9 @@ export default function CreateUserForm() {
     if (form.username.trim().length < 3) return setError('Username minimal 3 karakter.');
     if (form.password.length < 6) return setError('Kata sandi minimal 6 karakter.');
     if (form.role === 'satgas' && !form.university_id)
-      return setError('Akun Satgas wajib ditautkan ke universitas aktif.');
+      return setError('Belum ada universitas untuk menautkan akun Satgas ini.');
+    if (form.role === 'admin' && !form.university_id)
+      return setError('Belum ada universitas untuk menautkan akun admin ini.');
 
     setBusy(true);
     const { ok } = await withToast(
@@ -76,7 +93,9 @@ export default function CreateUserForm() {
         email: form.email.trim() || undefined,
         phone: form.phone.trim() || undefined,
         unit: form.unit.trim() || undefined,
-        university_id: form.role === 'satgas' ? form.university_id : undefined,
+        // Admin and Satgas both belong to a campus; the campus comes from the
+        // list page, never from a field here.
+        university_id: form.role === 'admin' || form.role === 'satgas' ? form.university_id : undefined,
       }),
       { loading: 'Menambahkan pengguna…', success: `Akun @${form.username.trim()} dibuat.` }
     );
@@ -186,30 +205,17 @@ export default function CreateUserForm() {
               </LabeledField>
             </Stack>
 
-            <LabeledField label={form.role === 'satgas' ? 'Universitas (wajib)' : 'Universitas'}>
-              <FormControl fullWidth disabled={form.role !== 'satgas'}>
-                <Select
-                  value={form.university_id}
-                  onChange={set('university_id')}
-                  displayEmpty
-                  sx={inputSx}
-                  inputProps={{ 'aria-label': 'Universitas' }}
-                >
-                  <MenuItem value="" sx={{ fontSize: '0.85rem' }}>
-                    Belum ditautkan
-                  </MenuItem>
-                  {universities.map((u) => (
-                    <MenuItem key={u.id} value={u.id} sx={{ fontSize: '0.85rem' }}>
-                      {u.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {isAdminRole && (
-                  <FormHelperText sx={{ fontSize: '0.72rem', color: C.meta }}>
-                    Akun admin dibuat nonaktif sampai ditetapkan ke universitas di menu Universitas.
-                  </FormHelperText>
-                )}
-              </FormControl>
+            <LabeledField
+              label="Universitas"
+              hint="Diambil dari kampus yang dipilih di halaman Pengguna. Ganti di sana untuk memindahkan tujuan."
+            >
+              <TextField
+                fullWidth
+                disabled
+                value={campusName}
+                placeholder="Pilih universitas di halaman Pengguna"
+                sx={inputSx}
+              />
             </LabeledField>
 
             {error && (

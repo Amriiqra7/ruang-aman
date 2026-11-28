@@ -8,14 +8,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import FormControl from '@mui/material/FormControl';
+import Autocomplete from '@mui/material/Autocomplete';
 import Skeleton from '@mui/material/Skeleton';
 import { ArrowLeft } from 'iconsax-react';
 import toast from 'react-hot-toast';
 import { superAdminService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
+import RichTextEditor from '@/components/dashboard/RichTextEditor';
+import { toEditorHtml } from '@/lib/articleHtml';
 import {
   C,
   LabeledField,
@@ -66,7 +66,7 @@ export default function ArticleForm({ articleId }) {
           setForm(EMPTY);
           return;
         }
-        setForm({ ...EMPTY, ...row });
+        setForm({ ...EMPTY, ...row, content: toEditorHtml(row.content) });
         setThumbnailPreview(row.thumbnail || '');
       })
       .catch((e) => {
@@ -156,40 +156,8 @@ export default function ArticleForm({ articleId }) {
       <SurfaceCard>
         <Box component="form" onSubmit={save}>
           <Stack spacing={2.25}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <LabeledField label="Kategori" sx={{ flex: 1 }}>
-                <FormControl fullWidth>
-                  <Select
-                    value={form.category}
-                    onChange={set('category')}
-                    displayEmpty
-                    sx={inputSx}
-                    inputProps={{ 'aria-label': 'Kategori' }}
-                  >
-                    {[...new Set([form.category, ...categories].filter(Boolean))].map((c) => (
-                      <MenuItem key={c} value={c} sx={{ fontSize: '0.85rem' }}>
-                        {c}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </LabeledField>
-              <LabeledField label="Menit baca" sx={{ width: { sm: 150 } }}>
-                <TextField
-                  fullWidth
-                  type="number"
-                  value={form.read_time_minutes}
-                  onChange={set('read_time_minutes')}
-                  slotProps={{ htmlInput: { min: 1 } }}
-                  sx={inputSx}
-                />
-              </LabeledField>
-            </Stack>
-
-            <LabeledField label="Judul">
-              <TextField fullWidth value={form.title} onChange={set('title')} sx={inputSx} />
-            </LabeledField>
-
+            {/* Cover first: it is the visual anchor of the article, so it is
+                chosen before the text fields that describe it. */}
             <LabeledField
               label="Thumbnail"
               hint={
@@ -202,8 +170,9 @@ export default function ArticleForm({ articleId }) {
                 <Box
                   component="label"
                   sx={{
-                    width: { xs: '100%', sm: 200 },
-                    height: 120,
+                    width: '100%',
+                    maxWidth: 520,
+                    height: 200,
                     flexShrink: 0,
                     borderRadius: '10px',
                     border: '1px dashed #D1CED8',
@@ -247,6 +216,41 @@ export default function ArticleForm({ articleId }) {
               </Stack>
             </LabeledField>
 
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <LabeledField label="Kategori" sx={{ flex: 1 }}>
+                <Autocomplete
+                  size="small"
+                  fullWidth
+                  options={[...new Set([form.category, ...categories].filter(Boolean))]}
+                  value={form.category || null}
+                  onChange={(_, next) => setForm((f) => ({ ...f, category: next || '' }))}
+                  noOptionsText="Belum ada kategori terdaftar"
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      placeholder="Cari atau pilih kategori"
+                      aria-label="Kategori"
+                      sx={inputSx}
+                    />
+                  )}
+                />
+              </LabeledField>
+              <LabeledField label="Menit baca" sx={{ width: { sm: 150 } }}>
+                <TextField
+                  fullWidth
+                  type="number"
+                  value={form.read_time_minutes}
+                  onChange={set('read_time_minutes')}
+                  slotProps={{ htmlInput: { min: 1 } }}
+                  sx={inputSx}
+                />
+              </LabeledField>
+            </Stack>
+
+            <LabeledField label="Judul">
+              <TextField fullWidth placeholder="Judul artikel yang jelas dan singkat" value={form.title} onChange={set('title')} sx={inputSx} />
+            </LabeledField>
+
             <LabeledField label="Ringkasan">
               <TextField
                 fullWidth
@@ -260,14 +264,9 @@ export default function ArticleForm({ articleId }) {
             </LabeledField>
 
             <LabeledField label="Isi artikel">
-              <TextField
-                fullWidth
-                multiline
-                minRows={14}
-                placeholder="Pisahkan paragraf dengan baris baru"
+              <RichTextEditor
                 value={form.content}
-                onChange={set('content')}
-                sx={inputSx}
+                onChange={(html) => setForm((f) => ({ ...f, content: html }))}
               />
             </LabeledField>
 

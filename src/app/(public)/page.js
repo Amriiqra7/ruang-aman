@@ -10,6 +10,7 @@ import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import ReportMockup from "@/components/report/ReportMockup";
 import ArrowIcon from "@/components/common/ArrowIcon";
+import Reveal from "@/components/common/Reveal";
 import { RESPONSE_TIME } from "@/constants/responseTime";
 
 const VALUE_PROPS = [
@@ -404,8 +405,12 @@ export default function Home() {
           <Grid container spacing={3}>
             {VALUE_PROPS.map((item, idx) => (
               <Grid key={idx} size={{ xs: 12, md: 4 }}>
+                {/* Staggered by 70ms: a group of three reads as one motion
+                    instead of three independent pops. */}
+                <Reveal delay={idx * 70} style={{ height: "100%" }}>
                 <Paper
                   elevation={0}
+                  className="ra-lift"
                   sx={{
                     p: "26px",
                     height: "100%",
@@ -451,6 +456,7 @@ export default function Home() {
                     {item.body}
                   </Typography>
                 </Paper>
+                </Reveal>
               </Grid>
             ))}
           </Grid>

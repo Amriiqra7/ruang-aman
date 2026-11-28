@@ -21,6 +21,28 @@ let localUniversities = [...DEMO_UNIVERSITIES];
 let localApplications = [...DEMO_UNIVERSITY_APPLICATIONS];
 let localLocations = [...DEMO_LOCATIONS];
 
+// List endpoints answer with { page, limit, total_items, total_pages, data }.
+// Demo fallbacks still answer with a bare array, so every caller reads the rows
+// through this and never has to branch on the shape.
+export function listRows(res) {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  return [];
+}
+
+// Page metadata for the table footer; demo arrays look like one full page.
+export function listMeta(res) {
+  if (Array.isArray(res)) {
+    return { page: 1, limit: res.length || 20, totalItems: res.length, totalPages: 1 };
+  }
+  return {
+    page: Number(res?.page) || 1,
+    limit: Number(res?.limit) || 20,
+    totalItems: Number(res?.total_items) ?? listRows(res).length,
+    totalPages: Number(res?.total_pages) || 1,
+  };
+}
+
 const qs = (params) =>
   Object.entries(params || {})
     .filter(([, v]) => v)
@@ -116,10 +138,11 @@ export const publicService = {
     }
   },
   // Campus incident points; used by the report form and the heat map.
-  locations: async (university_id) => {
+  locations: async (university_id, params) => {
     if (!university_id) return [];
+    const q = qs({ university_id, page: params?.page, limit: params?.limit });
     try {
-      return await api(`/api/locations?university_id=${encodeURIComponent(university_id)}`);
+      return await api(`/api/locations?${q}`);
     } catch (err) {
       if (err?.status) throw err;
       return [];
@@ -248,11 +271,12 @@ export const reportService = {
       return { success: true };
     }
   },
-  mine: async (pin) => {
+  mine: async (pin, params) => {
+    const q = qs({ pin, page: params?.page, limit: params?.limit });
     try {
       // 423 comes back when the history lock is active; the page turns that
       // into the PIN prompt instead of treating it as an error.
-      return await api(`/api/reports/my-reports${pin ? `?pin=${encodeURIComponent(pin)}` : ''}`, {
+      return await api(`/api/reports/my-reports${q ? `?${q}` : ''}`, {
         ...(pin ? { headers: { 'X-History-Lock-PIN': pin } } : {}),
       });
     } catch (err) {
@@ -352,6 +376,27 @@ export const chatService = {
 };
 
 export const satgasService = {
+  // Campus-wide aggregates from the Satgas account's own university. No
+  // university_id is sent; the server takes scope from the JWT.
+  stats: async () => {
+    try {
+      return await api('/api/satgas/stats');
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) throw err;
+      return {
+        success: true,
+        data: {
+          total_reports: localReports.length,
+          status_distribution: {},
+          priority_distribution: {},
+          category_distribution: {},
+          immediate_threat_count: localReports.filter(
+            (r) => r.priority_level === 'Darurat / Kritis'
+          ).length,
+        },
+      };
+    }
+  },
   // Returns the paginated envelope: { data, total_items, total_pages, ... }.
   reports: async (params) => {
     try {
@@ -485,24 +530,40 @@ export const superAdminService = {
     }
   },
   // Path form scopes the list to one university; the bare list returns every user.
+  // Dates arrive as `created_at`; the local demo rows only carry `created_at_iso`.
   users: async (params) => {
     const universityId = params?.university_id;
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
       return await api(
-        universityId
-          ? `/api/superadmin/users/${encodeURIComponent(universityId)}`
-          : '/api/superadmin/users'
+        `${
+          universityId
+            ? `/api/superadmin/users/${encodeURIComponent(universityId)}`
+            : '/api/superadmin/users'
+        }${q ? `?${q}` : ''}`
       );
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) throw err;
       return universityId ? localUsers.filter((u) => u.university_id === universityId) : localUsers;
     }
   },
+  // `{id}` takes a user id for one user and a university id for that campus's
+  // list — the same route, told apart by the prefix of the id.
+  userDetail: async (id) => {
+    try {
+      return await api(`/api/superadmin/users/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) throw err;
+      return localUsers.find((u) => String(u.id || u.user_id) === String(id)) || null;
+    }
+  },
   toggleUser: async (user_id) => {
     try {
       return await api('/api/superadmin/users/toggle', { method: 'POST', body: { user_id } });
     } catch (err) {
-      if (err?.status === 401 || err?.status === 403) throw err;
+      // A real answer from the server — including a 200 + success:false refusal
+      // — must reach the caller; only an unreachable backend uses demo data.
+      if (err?.status || err?.data) throw err;
       const u = localUsers.find((x) => x.id === user_id || x.user_id === user_id);
       if (u) u.is_active = !(u.is_active ?? true);
       return { success: true, user: u };
@@ -533,21 +594,24 @@ export const superAdminService = {
   },
 
   // ---- Direktori (Super Admin sees every university, or filters by one) ----
-  // A university filter uses the path form, which answers with only that
-  // campus's entries; the bare list returns everything.
+  // The campus filter is a query param; the path form now means "one entry".
   directory: async (params) => {
-    const universityId = params?.university_id;
+    const q = qs({ university_id: params?.university_id, page: params?.page, limit: params?.limit });
     try {
-      return await api(
-        universityId
-          ? `/api/superadmin/directory/${encodeURIComponent(universityId)}`
-          : '/api/superadmin/directory'
-      );
+      return await api(`/api/superadmin/directory${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return universityId
         ? localDirectory.filter((d) => d.university_id === universityId)
         : localDirectory;
+    }
+  },
+  directoryEntry: async (id) => {
+    try {
+      return await api(`/api/superadmin/directory/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return localDirectory.find((d) => String(d.id) === String(id)) || null;
     }
   },
   createDirectory: async (body) => {
@@ -663,9 +727,10 @@ export const superAdminService = {
   },
 
   // ---- Universitas & pengajuan kampus ----
-  universityApplications: async () => {
+  universityApplications: async (params) => {
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
-      return await api('/api/superadmin/university-applications');
+      return await api(`/api/superadmin/university-applications${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return localApplications;
@@ -789,17 +854,19 @@ export const superAdminService = {
 // is sent; the backend rejects cross-campus access.
 export const campusAdminService = {
   // Users belonging to this campus; scope comes from the JWT.
-  users: async () => {
+  users: async (params) => {
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
-      return await api('/api/admin/users');
+      return await api(`/api/admin/users${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return localUsers;
     }
   },
-  satgas: async () => {
+  satgas: async (params) => {
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
-      return await api('/api/admin/satgas');
+      return await api(`/api/admin/satgas${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return localUsers.filter((u) => u.role === 'satgas');
@@ -838,10 +905,19 @@ export const campusAdminService = {
     try {
       return await api(`/api/admin/satgas/${id}/toggle`, { method: 'POST' });
     } catch (err) {
-      if (err?.status) throw err;
+      if (err?.status || err?.data) throw err;
       const u = localUsers.find((x) => x.id === id);
       if (u) u.is_active = !(u.is_active ?? true);
       return { success: true };
+    }
+  },
+  // Campus scope comes from the JWT; another campus's entry reads as 404.
+  directoryEntry: async (id) => {
+    try {
+      return await api(`/api/admin/directory/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err?.status) throw err;
+      return localDirectory.find((d) => String(d.id) === String(id)) || null;
     }
   },
   createDirectory: async (body) => {
@@ -875,9 +951,10 @@ export const campusAdminService = {
   },
 
   // Campus scope comes from the JWT; no university_id is sent.
-  locations: async () => {
+  locations: async (params) => {
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
-      return await api('/api/admin/locations');
+      return await api(`/api/admin/locations${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return localLocations;
@@ -987,9 +1064,10 @@ export const universityService = {
       };
     }
   },
-  list: async () => {
+  list: async (params) => {
+    const q = qs({ page: params?.page, limit: params?.limit });
     try {
-      return await api('/api/universities');
+      return await api(`/api/universities${q ? `?${q}` : ''}`);
     } catch (err) {
       if (err?.status) throw err;
       return localUniversities;

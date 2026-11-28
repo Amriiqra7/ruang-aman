@@ -14,6 +14,7 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import { SearchNormal1, ArrowDown2 } from 'iconsax-react';
 import ArrowIcon from '@/components/common/ArrowIcon';
+import Reveal from '@/components/common/Reveal';
 import { publicService } from '@/services/services';
 import { DEMO_ARTICLES, withFallback } from '@/services/demoData';
 
@@ -36,7 +37,7 @@ const FAQ = [
   },
   {
     q: 'Siapa yang dapat melihat informasi saya?',
-    a: 'Hanya kamu dan petugas pendamping yang menangani kasusmu. Rincian bukti tidak dibuka ke publik, dan data lokasi disamarkan bila jumlahnya terlalu sedikit.',
+    a: 'Hanya kamu dan petugas pendamping yang menangani kasusmu. Rincian bukti tidak dibuka ke publik, dan informasi lokasi disamarkan untuk menjaga privasi, terutama ketika data yang tersedia masih terbatas.',
   },
 ];
 
@@ -139,7 +140,7 @@ export default function EdukasiPage() {
   useEffect(() => {
     let alive = true;
     publicService
-      .education()
+      .education({ limit: 100 })
       .then((data) => alive && setArticles(withFallback(Array.isArray(data) ? data : data?.data, DEMO_ARTICLES)))
       .catch(() => alive && setArticles(DEMO_ARTICLES));
     return () => {
@@ -407,11 +408,15 @@ export default function EdukasiPage() {
             </Grid>
           )}
 
-          {filtered.map((article) => {
+          {filtered.map((article, idx) => {
             const tone = CATEGORY_ICONS[article.category] || { bg: '#EAE7F1' };
             return (
               <Grid key={article.id ?? article.title} size={{ xs: 12, sm: 6, md: 4 }}>
+                {/* Stagger capped at four steps: past a row, the delay only
+                    makes the last card feel late. */}
+                <Reveal delay={Math.min(idx, 4) * 60} style={{ height: '100%' }}>
                 <Box
+                  className="ra-lift"
                   sx={{
                     height: '100%',
                     display: 'flex',
@@ -420,9 +425,8 @@ export default function EdukasiPage() {
                     border: '1px solid #E7E3EB',
                     borderRadius: '15px',
                     overflow: 'hidden',
-                    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                    transition: 'box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1)',
                     '&:hover': {
-                      transform: 'translateY(-4px)',
                       boxShadow: '0 16px 36px rgba(37, 37, 56, 0.08)',
                     },
                   }}
@@ -553,6 +557,7 @@ export default function EdukasiPage() {
                     </Box>
                   </Stack>
                 </Box>
+                </Reveal>
               </Grid>
             );
           })}

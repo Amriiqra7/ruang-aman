@@ -60,5 +60,6 @@ export const fieldSx = {
     '&:hover fieldset': { borderColor: '#C8C4D6' },
     '&.Mui-focused fieldset': { borderColor: '#514B7D' },
   },
-  '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': { height: 52 },
+  // One control height across every form: the same 44px the filter row uses.
+  '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': { height: 44, fontSize: 13.5 },
 };

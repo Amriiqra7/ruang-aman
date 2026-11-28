@@ -15,8 +15,10 @@ import DialogActions from '@mui/material/DialogActions';
 import Slider from '@mui/material/Slider';
 import { Edit2, Trash, Location, CloseCircle } from 'iconsax-react';
 import { withToast } from '@/services/toastAction';
+import { listRows, listMeta } from '@/services/services';
 import MapPicker from './MapPicker';
 import { FilterSelect } from './FilterSelect';
+import TablePager from './TablePager';
 import {
   C,
   EmptyState,
@@ -38,6 +40,8 @@ export default function LocationManager({ service, showUniversityFilter = false 
   const [campusArea, setCampusArea] = useState(null);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
   const [panel, setPanel] = useState(null); // { mode: 'view'|'edit'|'new', row }
   const [form, setForm] = useState(EMPTY);
@@ -48,7 +52,7 @@ export default function LocationManager({ service, showUniversityFilter = false 
   useEffect(() => {
     if (showUniversityFilter) {
       service
-        .universities()
+        .universities({ limit: 100 })
         .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
         .catch(() => setUniversities([]));
       return;
@@ -70,11 +74,17 @@ export default function LocationManager({ service, showUniversityFilter = false 
   }, [service, showUniversityFilter]);
 
   const load = () => {
+    // The map draws every loaded row, so the page size stays generous.
     const params =
-      showUniversityFilter && universityFilter ? { university_id: universityFilter } : undefined;
+      showUniversityFilter && universityFilter
+        ? { university_id: universityFilter, page, limit: 100 }
+        : { page, limit: 100 };
     service
       .locations(params)
-      .then((data) => setRows(Array.isArray(data) ? data : data?.data || []))
+      .then((data) => {
+        setRows(listRows(data));
+        setMeta(listMeta(data));
+      })
       .catch((e) => {
         setRows([]);
         setError(e.message || 'Gagal memuat lokasi kejadian.');
@@ -83,7 +93,7 @@ export default function LocationManager({ service, showUniversityFilter = false 
 
   useEffect(() => {
     load();
-  }, [universityFilter]);
+  }, [universityFilter, page]);
 
   const openNew = (lat, lng) => {
     const startLat = lat ?? campusArea?.latitude;
@@ -425,6 +435,13 @@ export default function LocationManager({ service, showUniversityFilter = false 
                   ))}
                 </Stack>
               )}
+              <TablePager
+                page={meta.page}
+                totalPages={meta.totalPages}
+                totalItems={meta.totalItems}
+                onChange={setPage}
+                unit="lokasi"
+              />
             </>
           )}
         </SurfaceCard>

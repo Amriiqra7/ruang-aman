@@ -173,6 +173,7 @@ export default function AdminKategoriArtikelPage() {
             <TextField
               fullWidth
               autoFocus
+              placeholder="Misalnya: Kekerasan Digital"
               value={editing?.value || ''}
               onChange={(e) => setEditing((ed) => ({ ...ed, value: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && save()}

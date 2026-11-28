@@ -98,7 +98,7 @@ export default function Navbar() {
                     fontWeight: 600,
                     fontFamily: 'var(--font-inter), "Inter", sans-serif',
                     color: active ? '#514B7D' : '#57586A',
-                    transition: 'color 0.15s ease',
+                    transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1)',
                     display: 'inline-flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -145,6 +145,7 @@ export default function Navbar() {
                   endIcon={<ArrowDown2 size={14} variant="Linear" />}
                   aria-haspopup="true"
                   aria-expanded={Boolean(menuAnchor)}
+                  className="ra-pressable"
                   sx={{
                     height: 40,
                     pl: 0.75,
@@ -266,6 +267,7 @@ export default function Navbar() {
                   endIcon={<ArrowDown2 size={14} variant="Linear" />}
                   aria-haspopup="true"
                   aria-expanded={Boolean(menuAnchor)}
+                  className="ra-pressable"
                   sx={{
                     height: 40,
                     px: 2,
@@ -337,6 +339,7 @@ export default function Navbar() {
               component={Link}
               href="/login"
               variant="contained"
+              className="ra-pressable"
               sx={{
                 height: 40,
                 px: 2.25,

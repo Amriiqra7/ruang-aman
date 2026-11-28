@@ -50,7 +50,7 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
   useEffect(() => {
     if (!needsUniversity) return;
     service
-      .universities()
+      .universities({ limit: 100 })
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
   }, [service, needsUniversity]);
@@ -91,7 +91,7 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
   // caller's university, so no other campus ever appears on this map.
   useEffect(() => {
     service
-      .locations()
+      .locations({ limit: 100 })
       .then((data) => setAreas(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setAreas([]));
   }, [service]);
