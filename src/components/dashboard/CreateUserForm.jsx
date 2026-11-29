@@ -84,7 +84,7 @@ export default function CreateUserForm() {
       return setError('Belum ada universitas untuk menautkan akun admin ini.');
 
     setBusy(true);
-    const { ok } = await withToast(
+    const { ok, error: err } = await withToast(
       superAdminService.createUser({
         username: form.username.trim(),
         password: form.password,
@@ -100,25 +100,19 @@ export default function CreateUserForm() {
       { loading: 'Menambahkan pengguna…', success: `Akun @${form.username.trim()} dibuat.` }
     );
     setBusy(false);
-    if (ok) router.push('/admin/pengguna');
+    if (ok) {
+      router.push('/admin/pengguna');
+      return;
+    }
+    // 409 is the two-admin ceiling; the server states the rule in its message.
+    if (err?.status === 409) setError(err.message);
   };
 
   const isAdminRole = form.role === 'admin';
 
   return (
     <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href={'/admin/pengguna'}
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
-      </Box>
-
-      <SurfaceCard>
+            <SurfaceCard>
         <Box component="form" onSubmit={submit}>
           <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -223,8 +217,13 @@ export default function CreateUserForm() {
             )}
 
             <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
-              <Button component={Link} href="/admin/pengguna" sx={secondaryBtnSx}>
-                Batal
+              <Button
+                component={Link}
+                href="/admin/pengguna"
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={secondaryBtnSx}
+              >
+                Kembali
               </Button>
               <Button
                 type="submit"

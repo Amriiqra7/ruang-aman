@@ -16,7 +16,7 @@ import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
-import { Maximize } from 'iconsax-react';
+import { ArrowLeft, Maximize } from 'iconsax-react';
 import Slider from '@mui/material/Slider';
 import { withToast } from '@/services/toastAction';
 import MapPicker from './MapPicker';
@@ -286,8 +286,13 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
             {error && <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>}
 
             <Stack direction="row" spacing={1.25}>
-              <Button component={Link} href={basePath} sx={{ ...secondaryBtnSx, flex: 1 }}>
-                Batal
+              <Button
+                component={Link}
+                href={basePath}
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={{ ...secondaryBtnSx, flex: 1 }}
+              >
+                Kembali
               </Button>
               <Button
                 type="submit"

@@ -93,9 +93,12 @@ function LoginFormContent() {
       router.push(HOME_BY_ROLE[result?.role] || "/riwayat");
       return;
     }
+    // 403 now covers both a deactivated account and an unconfirmed email, so the
+    // server's own sentence is shown when it has one.
     setError(
       err?.status === 403
-        ? "Akun ini sedang dinonaktifkan. Hubungi pengelola bila menurutmu ini keliru."
+        ? err?.message ||
+            "Akun ini belum bisa dipakai. Cek email verifikasi atau hubungi pengelola kampus."
         : err?.status === 401
           ? "Nama pengguna atau kata sandi tidak cocok."
           : err?.message || "Terjadi kesalahan saat masuk. Silakan coba lagi.",
@@ -194,7 +197,7 @@ function LoginFormContent() {
               }}
             >
               Sesi kamu telah berakhir atau belum terautentikasi. Silakan masuk
-              terlebih dahulu untuk mengakses portal.
+              terlebih dahulu.
             </Alert>
           )}
 

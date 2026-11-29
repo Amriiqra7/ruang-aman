@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
+import Divider from '@mui/material/Divider';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
@@ -54,7 +55,7 @@ const STEPS_META = [
 
 export default function LaporPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
 
   // Mode: null (selection screen), 'anonim', 'identitas'
   const [reportMode, setReportMode] = useState(null);
@@ -83,12 +84,31 @@ export default function LaporPage() {
 
   const [files, setFiles] = useState([]);
   const [universities, setUniversities] = useState([]);
+  // Master list from the server; the constant is the offline seed so the form
+  // still works when the API is unreachable.
+  const [categories, setCategories] = useState(CATEGORIES);
   const [locations, setLocations] = useState([]);
   const [reporterType, setReporterType] = useState('korban');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const [result, setResult] = useState(null);
-  const [copiedKey, setCopiedKey] = useState('');
+
+  // A signed-in reporter skips the mode picker: their identity is already on
+  // file, so the form opens straight in identified mode. Anonymous reporting
+  // would only repeat what the account already proves.
+  useEffect(() => {
+    if (!ready || !user) return;
+    setReportMode('identitas');
+    setSelectedMode('identitas');
+    setFormData((f) =>
+      f.name || f.phone
+        ? f
+        : {
+            ...f,
+            name: user.display_name || user.username || '',
+            phone: user.phone || '',
+          }
+    );
+  }, [ready, user]);
 
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -100,6 +120,21 @@ export default function LaporPage() {
       .list()
       .then((data) => setUniversities(Array.isArray(data) ? data : data?.data || []))
       .catch(() => setUniversities([]));
+  }, []);
+
+  // Category names are maintained centrally by Super Admin.
+  useEffect(() => {
+    let alive = true;
+    publicService
+      .incidentCategories()
+      .then((rows) => {
+        const names = rows.map((c) => c.name).filter(Boolean);
+        if (alive && names.length) setCategories(names);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Incident points belong to the chosen campus; reload when it changes and
@@ -151,9 +186,13 @@ export default function LaporPage() {
       setError('Harap setujui persetujuan pengiriman laporan.');
       return;
     }
-    // Guests and accounts without an affiliation must name the university.
+    // The location is mandatory now; a report must point at a real campus spot.
     if (!user?.university_id && !formData.university_id) {
       setError('Pilih universitas tempat kejadian sebelum mengirim laporan.');
+      return;
+    }
+    if (!formData.location_id) {
+      setError('Pilih lokasi kejadian dari daftar titik lokasi kampus.');
       return;
     }
 
@@ -192,286 +231,29 @@ export default function LaporPage() {
       });
       if (!ok) return;
       const resData = res?.data || res;
-      setResult({
-        case_code: resData.case_code || 'RA-2508-K7M2',
-        pin: resData.pin || '8274 1936',
-      });
+      // The receipt lives on its own route so a new report never inherits the
+      // finished one's state — the "stuck on success" bug came from that.
+      router.push(
+        `/lapor/berhasil?kode=${encodeURIComponent(resData.case_code || 'RA-2508-K7M2')}&pin=${encodeURIComponent(resData.pin || '8274 1936')}`
+      );
     } finally {
       setSending(false);
     }
   };
 
-  const copyToClipboard = async (text, key) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(''), 2500);
-    } catch {
-      setError('Gagal menyalin otomatis. Silakan salin secara manual.');
-    }
-  };
-
-  // ==========================================
-  // 1. SUCCESS SCREEN (Figma Node 21:2486)
-  // ==========================================
-  if (result) {
-    return (
-      <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC', display: 'flex', flexDirection: 'column' }}>
-        <QuietHeader subtitle="Pelaporan" clean />
-        <Container maxWidth="md" sx={{ py: { xs: 6, md: 8 }, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Paper
-            elevation={0}
-            sx={{
-              width: '100%',
-              maxWidth: 620,
-              p: { xs: 3.5, md: 5 },
-              borderRadius: '24px',
-              bgcolor: '#FFFFFF',
-              border: '1px solid #E7E3EB',
-              boxShadow: '0 20px 48px rgba(37, 37, 56, 0.06)',
-              textAlign: 'center',
-            }}
-          >
-            {/* Green Checkmark Circle */}
-            <Box
-              sx={{
-                width: 60,
-                height: 60,
-                borderRadius: '50%',
-                bgcolor: '#E1EEE7',
-                color: '#305F4E',
-                display: 'grid',
-                placeItems: 'center',
-                mx: 'auto',
-                mb: 2.5,
-              }}
-            >
-              <Box component="svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
-                <path d="M5 13l4 4L19 7" stroke="#305F4E" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </Box>
-            </Box>
-
-            <Typography
-              sx={{
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: '1.43px',
-                color: '#514B7D',
-                textTransform: 'uppercase',
-                mb: 1,
-              }}
-            >
-              LAPORAN BERHASIL DIKIRIM
-            </Typography>
-
-            <Typography
-              component="h1"
-              sx={{
-                fontSize: { xs: '1.75rem', md: '2.1rem' },
-                fontWeight: 650,
-                color: '#252538',
-                fontFamily: 'var(--font-plus-jakarta), sans-serif',
-                mb: 1.5,
-              }}
-            >
-              Laporanmu telah kami terima.
-            </Typography>
-
-            <Typography sx={{ fontSize: 13.5, color: '#626477', lineHeight: 1.6, maxWidth: 480, mx: 'auto', mb: 2 }}>
-              Simpan kode laporan dan PIN di tempat yang hanya dapat kamu akses. Keduanya diperlukan untuk melihat perkembangan.
-            </Typography>
-
-            {/* Same promise as the home page, taken from one constant. */}
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 1,
-                px: 1.75,
-                py: 0.9,
-                mb: 4,
-                borderRadius: '100px',
-                bgcolor: '#EDF4F0',
-                border: '1px solid rgba(48, 95, 78, 0.18)',
-              }}
-            >
-              <Box component="svg" width="13" height="13" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="#305F4E" strokeWidth="2" />
-                <path d="M12 7.5V12L15 14" stroke="#305F4E" strokeWidth="2" strokeLinecap="round" />
-              </Box>
-              <Typography sx={{ fontSize: 12, fontWeight: 650, color: '#305F4E' }}>
-                {RESPONSE_TIME.long}
-              </Typography>
-            </Box>
-
-            {/* Kode & PIN Side-by-Side Cards */}
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: '14px',
-                    bgcolor: '#FBF9FC',
-                    border: '1px solid #E7E3EB',
-                    textAlign: 'left',
-                  }}
-                >
-                  <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Box>
-                      <Typography sx={{ fontSize: 9.5, fontWeight: 800, color: '#85818C', textTransform: 'uppercase', letterSpacing: '0.08em', mb: 0.5 }}>
-                        KODE LAPORAN
-                      </Typography>
-                      <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#252538', letterSpacing: '0.04em' }}>
-                        {result.case_code}
-                      </Typography>
-                    </Box>
-                    <Button
-                      size="small"
-                      onClick={() => copyToClipboard(result.case_code, 'code')}
-                      sx={{
-                        color: copiedKey === 'code' ? '#305F4E' : '#514B7D',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        textTransform: 'none',
-                        p: 0,
-                        minWidth: 'auto',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.5,
-                      }}
-                    >
-                      <Box component="svg" width="13" height="13" viewBox="0 0 24 24" fill="none">
-                        <rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" strokeWidth="2" />
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="2" />
-                      </Box>
-                      <span>{copiedKey === 'code' ? 'Tersalin' : 'Salin'}</span>
-                    </Button>
-                  </Stack>
-                </Box>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: '14px',
-                    bgcolor: '#FBF9FC',
-                    border: '1px solid #E7E3EB',
-                    textAlign: 'left',
-                  }}
-                >
-                  <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Box>
-                      <Typography sx={{ fontSize: 9.5, fontWeight: 800, color: '#85818C', textTransform: 'uppercase', letterSpacing: '0.08em', mb: 0.5 }}>
-                        PIN
-                      </Typography>
-                      <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#252538', letterSpacing: '0.04em' }}>
-                        {result.pin}
-                      </Typography>
-                    </Box>
-                    <Button
-                      size="small"
-                      onClick={() => copyToClipboard(result.pin, 'pin')}
-                      sx={{
-                        color: copiedKey === 'pin' ? '#305F4E' : '#514B7D',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        textTransform: 'none',
-                        p: 0,
-                        minWidth: 'auto',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.5,
-                      }}
-                    >
-                      <Box component="svg" width="13" height="13" viewBox="0 0 24 24" fill="none">
-                        <rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" strokeWidth="2" />
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="2" />
-                      </Box>
-                      <span>{copiedKey === 'pin' ? 'Tersalin' : 'Salin'}</span>
-                    </Button>
-                  </Stack>
-                </Box>
-              </Grid>
-            </Grid>
-
-            {/* Warning Callout */}
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: '12px',
-                bgcolor: '#FFFBF3',
-                border: '1px solid rgba(185, 135, 38, 0.25)',
-                textAlign: 'left',
-                display: 'flex',
-                gap: 1.5,
-                alignItems: 'flex-start',
-                mb: 4,
-              }}
-            >
-              <Box component="svg" width="18" height="18" viewBox="0 0 24 24" fill="none" sx={{ color: '#B98726', flexShrink: 0, mt: 0.2 }}>
-                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
-                <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" strokeWidth="2" />
-                <line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" strokeWidth="2" />
-              </Box>
-              <Box>
-                <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#B98726', mb: 0.25 }}>
-                  Simpan sekarang sebelum meninggalkan halaman
-                </Typography>
-                <Typography sx={{ fontSize: 11.5, color: '#626477', lineHeight: 1.5 }}>
-                  Jika kode dan PIN hilang, laporan anonim mungkin tidak dapat dipulihkan demi melindungi privasimu.
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* Actions */}
-            <Stack spacing={1.5}>
-              <Button
-                fullWidth
-                variant="contained"
-                component={Link}
-                href={`/lacak?case_code=${result.case_code}`}
-                endIcon={<ArrowIcon width={14} height={14} stroke="#FFFFFF" />}
-                sx={{
-                  bgcolor: '#514B7D',
-                  py: 1.3,
-                  borderRadius: '10px',
-                  fontSize: 14.5,
-                  fontWeight: 700,
-                  textTransform: 'none',
-                  boxShadow: '0 8px 24px rgba(81, 75, 125, 0.25)',
-                  '&:hover': { bgcolor: '#3E3960' },
-                }}
-              >
-                Lacak Laporan
-              </Button>
-              <Button
-                fullWidth
-                component={Link}
-                href="/"
-                sx={{
-                  color: '#514B7D',
-                  py: 1,
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
-                }}
-              >
-                Kembali ke beranda
-              </Button>
-            </Stack>
-          </Paper>
-        </Container>
-        <QuickExitButton />
-      </Box>
-    );
-  }
-
   // ==========================================
   // 2. SCREEN 0: MODE SELECTION (Figma Node 20:140)
   // ==========================================
   if (!reportMode) {
+    // The session is read on the client; rendering the picker before that
+    // would flash it for a signed-in reporter who skips straight to the form.
+    if (!ready) {
+      return (
+        <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC' }}>
+          <QuietHeader subtitle="Pelaporan" clean />
+        </Box>
+      );
+    }
     return (
       <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC', display: 'flex', flexDirection: 'column' }}>
         <QuietHeader subtitle="Pelaporan" clean />
@@ -1001,9 +783,11 @@ export default function LaporPage() {
                         placeholder="Masukkan Nama Anda"
                         value={formData.name}
                         onChange={(e) => updateField('name', e.target.value)}
+                        disabled={Boolean(user)}
+                        helperText={user ? 'Dari akunmu, tidak dapat diubah di sini.' : undefined}
                         sx={{
                           '& .MuiOutlinedInput-root': {
-                            bgcolor: '#FFFFFF',
+                            bgcolor: user ? '#F7F5FB' : '#FFFFFF',
                             borderRadius: '10px',
                             '& fieldset': { borderColor: '#E7E3EB' },
                           },
@@ -1020,9 +804,11 @@ export default function LaporPage() {
                         placeholder="Masukkan Nomor Telepon Anda"
                         value={formData.phone}
                         onChange={(e) => updateField('phone', e.target.value)}
+                        disabled={Boolean(user)}
+                        helperText={user ? 'Dari akunmu, tidak dapat diubah di sini.' : undefined}
                         sx={{
                           '& .MuiOutlinedInput-root': {
-                            bgcolor: '#FFFFFF',
+                            bgcolor: user ? '#F7F5FB' : '#FFFFFF',
                             borderRadius: '10px',
                             '& fieldset': { borderColor: '#E7E3EB' },
                           },
@@ -1134,7 +920,7 @@ export default function LaporPage() {
                     <MenuItem value="" disabled>
                       Pilih jenis kejadian
                     </MenuItem>
-                    {CATEGORIES.map((cat) => (
+                    {categories.map((cat) => (
                       <MenuItem key={cat} value={cat}>
                         {cat}
                       </MenuItem>
@@ -1142,12 +928,13 @@ export default function LaporPage() {
                   </TextField>
                 </Box>
 
-                {/* Row: Waktu & Lokasi */}
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5}>
-                  <Box sx={{ flex: 1 }}>
+                {/* Kampus dulu, baru lokasi: lokasi hanya bisa dipilih dari
+                    titik resmi kampus itu, jadi tidak ada teks bebas. */}
+                {universities.length > 0 && (
+                  <Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                       <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
-                        Perkiraan waktu
+                        Universitas
                       </Typography>
                       <Box
                         sx={{
@@ -1156,116 +943,174 @@ export default function LaporPage() {
                           px: 1,
                           py: 0.25,
                           borderRadius: '4px',
-                          bgcolor: '#F0EDF5',
+                          bgcolor: user?.university_id ? '#F0EDF5' : '#F2EEFA',
                           color: '#514B7D',
                         }}
                       >
-                        Opsional
+                        {user?.university_id ? 'Dari akun' : 'Wajib'}
                       </Box>
                     </Stack>
                     <TextField
                       select
                       fullWidth
-                      disabled={formData.timeNotSure}
-                      value={formData.timeRange}
-                      onChange={(e) => updateField('timeRange', e.target.value)}
+                      disabled={Boolean(user?.university_id)}
+                      value={user?.university_id || formData.university_id}
+                      onChange={(e) => {
+                        updateField('university_id', e.target.value);
+                        // A location belongs to one campus; keeping the old one
+                        // would file the report against the wrong place.
+                        updateField('location_id', '');
+                        updateField('location', '');
+                      }}
+                      helperText={
+                        user?.university_id
+                          ? 'Laporan otomatis masuk ke universitas akunmu.'
+                          : 'Wajib dipilih agar laporan diteruskan ke Satgas kampus yang tepat.'
+                      }
                       slotProps={{
                         select: {
                           displayEmpty: true,
-                          renderValue: (val) => val || <span style={{ color: '#85818C' }}>Pilih perkiraan waktu</span>,
+                          renderValue: (val) =>
+                            universities.find((u) => u.id === val)?.name || (
+                              <span style={{ color: '#85818C' }}>Pilih universitas</span>
+                            ),
                         },
                       }}
                       sx={{
                         '& .MuiOutlinedInput-root': {
-                          bgcolor: '#FFFFFF',
+                          bgcolor: user?.university_id ? '#F7F5FB' : '#FFFFFF',
                           borderRadius: '10px',
                           '& fieldset': { borderColor: '#E7E3EB' },
                         },
                       }}
                     >
-                      <MenuItem value="" disabled>
-                        Pilih perkiraan waktu
-                      </MenuItem>
-                      {TIME_RANGES.map((tr) => (
-                        <MenuItem key={tr} value={tr}>
-                          {tr}
+                      <MenuItem value="">Pilih universitas</MenuItem>
+                      {universities.map((u) => (
+                        <MenuItem key={u.id} value={u.id}>
+                          {u.name}
                         </MenuItem>
                       ))}
                     </TextField>
                   </Box>
+                )}
 
-                  <Box sx={{ flex: 1 }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
-                        Lokasi kejadian
-                      </Typography>
-                      <Box
-                        sx={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          px: 1,
-                          py: 0.25,
-                          borderRadius: '4px',
-                          bgcolor: '#F0EDF5',
-                          color: '#514B7D',
-                        }}
-                      >
-                        Opsional
-                      </Box>
-                    </Stack>
-                    {locations.length > 0 ? (
-                      <TextField
-                        select
-                        fullWidth
-                        value={formData.location_id}
-                        onChange={(e) => {
-                          const picked = locations.find((l) => l.id === e.target.value);
-                          updateField('location_id', e.target.value);
-                          // The backend fills campus_area from the master record,
-                          // so keep the local copy in step for the preview.
-                          if (picked) updateField('location', picked.name);
-                        }}
-                        slotProps={{
-                          select: {
-                            displayEmpty: true,
-                            renderValue: (val) =>
-                              locations.find((l) => l.id === val)?.name || (
-                                <span style={{ color: '#85818C' }}>Pilih lokasi</span>
-                              ),
-                          },
-                        }}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            bgcolor: '#FFFFFF',
-                            borderRadius: '10px',
-                            '& fieldset': { borderColor: '#E7E3EB' },
-                          },
-                        }}
-                      >
-                        <MenuItem value="">Pilih lokasi</MenuItem>
-                        {locations.map((l) => (
-                          <MenuItem key={l.id} value={l.id}>
-                            {l.name}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                    ) : (
-                      <TextField
-                        fullWidth
-                        placeholder="Contoh: area kampus"
-                        value={formData.location}
-                        onChange={(e) => updateField('location', e.target.value)}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            bgcolor: '#FFFFFF',
-                            borderRadius: '10px',
-                            '& fieldset': { borderColor: '#E7E3EB' },
-                          },
-                        }}
-                      />
-                    )}
-                  </Box>
-                </Stack>
+                {/* Lokasi kejadian: wajib, dan baru aktif setelah kampus dipilih,
+                    karena daftar lokasi milik satu kampus. */}
+                <Box>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                      Lokasi kejadian
+                    </Typography>
+                    <Box
+                      sx={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: '4px',
+                        bgcolor: '#F2EEFA',
+                        color: '#514B7D',
+                      }}
+                    >
+                      Wajib
+                    </Box>
+                  </Stack>
+                  <TextField
+                    select
+                    fullWidth
+                    disabled={!effectiveUniversity || locations.length === 0}
+                    required
+                    value={formData.location_id}
+                    onChange={(e) => {
+                      const picked = locations.find((l) => l.id === e.target.value);
+                      updateField('location_id', e.target.value);
+                      // The backend fills campus_area from the master record, so
+                      // keep the local copy in step for the preview.
+                      updateField('location', picked?.name || '');
+                    }}
+                    helperText={
+                      !effectiveUniversity
+                        ? 'Pilih universitas dulu untuk melihat lokasi kampus.'
+                        : locations.length === 0
+                          ? 'Kampus ini belum menambahkan titik lokasi.'
+                          : 'Wajib dipilih dari titik lokasi resmi kampus.'
+                    }
+                    slotProps={{
+                      select: {
+                        displayEmpty: true,
+                        renderValue: (val) =>
+                          locations.find((l) => l.id === val)?.name || (
+                            <span style={{ color: '#85818C' }}>Pilih lokasi</span>
+                          ),
+                      },
+                    }}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        bgcolor: !effectiveUniversity ? '#F7F5FB' : '#FFFFFF',
+                        borderRadius: '10px',
+                        '& fieldset': { borderColor: '#E7E3EB' },
+                      },
+                    }}
+                  >
+                    <MenuItem value="">Pilih lokasi</MenuItem>
+                    {locations.map((l) => (
+                      <MenuItem key={l.id} value={l.id}>
+                        {l.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Box>
+
+                {/* Perkiraan waktu */}
+                <Box>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
+                      Perkiraan waktu
+                    </Typography>
+                    <Box
+                      sx={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: '4px',
+                        bgcolor: '#F0EDF5',
+                        color: '#514B7D',
+                      }}
+                    >
+                      Opsional
+                    </Box>
+                  </Stack>
+                  <TextField
+                    select
+                    fullWidth
+                    disabled={formData.timeNotSure}
+                    value={formData.timeRange}
+                    onChange={(e) => updateField('timeRange', e.target.value)}
+                    slotProps={{
+                      select: {
+                        displayEmpty: true,
+                        renderValue: (val) => val || <span style={{ color: '#85818C' }}>Pilih perkiraan waktu</span>,
+                      },
+                    }}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        bgcolor: '#FFFFFF',
+                        borderRadius: '10px',
+                        '& fieldset': { borderColor: '#E7E3EB' },
+                      },
+                    }}
+                  >
+                    <MenuItem value="" disabled>
+                      Pilih perkiraan waktu
+                    </MenuItem>
+                    {TIME_RANGES.map((tr) => (
+                      <MenuItem key={tr} value={tr}>
+                        {tr}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Box>
 
                 {/* Bagian hari: dipakai untuk distribusi waktu di peta panas. */}
                 <Box>
@@ -1322,65 +1167,6 @@ export default function LaporPage() {
                     })}
                   </Stack>
                 </Box>
-
-                {/* Universitas (opsional, dari daftar kampus terverifikasi) */}
-                {universities.length > 0 && (
-                  <Box>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
-                        Universitas
-                      </Typography>
-                      <Box
-                        sx={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          px: 1,
-                          py: 0.25,
-                          borderRadius: '4px',
-                          bgcolor: user?.university_id ? '#F0EDF5' : '#F2EEFA',
-                          color: '#514B7D',
-                        }}
-                      >
-                        {user?.university_id ? 'Dari akun' : 'Wajib'}
-                      </Box>
-                    </Stack>
-                    <TextField
-                      select
-                      fullWidth
-                      disabled={Boolean(user?.university_id)}
-                      value={user?.university_id || formData.university_id}
-                      onChange={(e) => updateField('university_id', e.target.value)}
-                      helperText={
-                        user?.university_id
-                          ? 'Laporan otomatis masuk ke universitas akunmu.'
-                          : 'Wajib dipilih agar laporan diteruskan ke Satgas kampus yang tepat.'
-                      }
-                      slotProps={{
-                        select: {
-                          displayEmpty: true,
-                          renderValue: (val) =>
-                            universities.find((u) => u.id === val)?.name || (
-                              <span style={{ color: '#85818C' }}>Pilih universitas</span>
-                            ),
-                        },
-                      }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          bgcolor: '#FFFFFF',
-                          borderRadius: '10px',
-                          '& fieldset': { borderColor: '#E7E3EB' },
-                        },
-                      }}
-                    >
-                      <MenuItem value="">Pilih universitas</MenuItem>
-                      {universities.map((u) => (
-                        <MenuItem key={u.id} value={u.id}>
-                          {u.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </Box>
-                )}
 
                 {/* Checkbox Card */}
                 <Box
@@ -1811,8 +1597,11 @@ export default function LaporPage() {
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Button
                   onClick={() => {
-                    if (currentStep === 1) setReportMode(null);
-                    else setCurrentStep((s) => s - 1);
+                    // A signed-in reporter has no mode screen to return to.
+                    if (currentStep === 1) {
+                      if (user) router.push('/');
+                      else setReportMode(null);
+                    } else setCurrentStep((s) => s - 1);
                   }}
                   sx={{
                     color: '#252538',

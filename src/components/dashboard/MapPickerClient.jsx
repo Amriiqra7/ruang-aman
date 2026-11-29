@@ -53,7 +53,7 @@ const distanceMeters = (aLat, aLng, bLat, bLng) => {
 // (open ocean). Treat empty as unset everywhere.
 const isSet = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
 
-function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12 }) {
+function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12, fitToPoint = true }) {
   const map = useMap();
 
   useEffect(() => {
@@ -77,10 +77,14 @@ function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12 }) {
       return;
     }
 
-    if (isSet(latitude) && isSet(longitude)) {
+    // `fitToPoint` is off while a row is being edited: the camera must not
+    // chase the form pin every time a field changes, which read as the map
+    // resetting on every add/edit click.
+    if (fitToPoint && isSet(latitude) && isSet(longitude)) {
       map.setView([Number(latitude), Number(longitude)], 16, { animate: false });
       return;
     }
+    if (!fitToPoint) return;
 
     // No pin yet: a region pick only moves the view, never the pin. A region
     // with bounds frames the whole area instead of a guessed centre point.
@@ -91,7 +95,7 @@ function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12 }) {
     if (focus && isSet(focus.latitude) && isSet(focus.longitude)) {
       map.setView([Number(focus.latitude), Number(focus.longitude)], focusZoom, { animate: true });
     }
-  }, [map, campusArea, latitude, longitude, focus, focusZoom]);
+  }, [map, campusArea, latitude, longitude, focus, focusZoom, fitToPoint]);
 
   return null;
 }
@@ -124,6 +128,7 @@ export default function MapPickerClient({
   onAreaClick,
   focus = null,
   focusZoom = 12,
+  fitToPoint = true,
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -193,6 +198,7 @@ export default function MapPickerClient({
           longitude={longitude}
           focus={focus}
           focusZoom={focusZoom}
+          fitToPoint={fitToPoint}
         />
         <ResizeHandler />
       </MapContainer>

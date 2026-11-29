@@ -98,6 +98,8 @@ const buildTimeline = (report) => {
 
 function LacakContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const codeParam = searchParams.get('case_code');
 
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
@@ -141,8 +143,29 @@ function LacakContent() {
     }
   }, []);
 
-  // Fields are never prefilled from the URL: a refresh must start blank, so
-  // nothing is auto-filled and no tracking attempt is spent on page load.
+  // Opened from Riwayat: the case code is in the URL and the signed-in
+  // session proves ownership, so this path needs no PIN.
+  useEffect(() => {
+    if (!codeParam) return;
+    let alive = true;
+    setBusy(true);
+    setError('');
+    reportService
+      .trackMine(codeParam)
+      .then((res) => alive && setReport(res?.data || res))
+      .catch((err) => {
+        if (!alive) return;
+        setCode(codeParam);
+        setError(err?.message || 'Laporan belum dapat dibuka. Masukkan PIN.');
+      })
+      .finally(() => alive && setBusy(false));
+    return () => {
+      alive = false;
+    };
+  }, [codeParam]);
+
+  // Manual entry is never prefilled: a refresh must start blank, so nothing
+  // is auto-filled and no tracking attempt is spent on page load.
 
   const handleTrack = async (e) => {
     e?.preventDefault();
@@ -218,19 +241,6 @@ function LacakContent() {
               >
                 <Box>
                   <Typography
-                    sx={{
-                      fontSize: 11,
-                      fontWeight: 800,
-                      letterSpacing: '1.43px',
-                      color: '#514B7D',
-                      textTransform: 'uppercase',
-                      mb: 1,
-                    }}
-                  >
-                    PORTAL LAPORAN
-                  </Typography>
-
-                  <Typography
                     component="h1"
                     sx={{
                       fontSize: { xs: '1.85rem', md: '32px' },
@@ -269,24 +279,28 @@ function LacakContent() {
                   >
                     Buka Pesan
                   </Button>
-                  <Button
-                    onClick={() => setConfirmDelete(true)}
-                    startIcon={<Trash size={16} variant="Linear" />}
-                    sx={{
-                      color: '#C84B31',
-                      bgcolor: '#FFF5F2',
-                      border: '1px solid rgba(200, 75, 49, 0.25)',
-                      borderRadius: '100px',
-                      px: 2.5,
-                      py: 1.2,
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      textTransform: 'none',
-                      '&:hover': { bgcolor: '#FDEAE4', borderColor: 'rgba(200, 75, 49, 0.4)' },
-                    }}
-                  >
-                    Hapus laporan
-                  </Button>
+                  {/* Deleting needs the PIN; a session-opened report has none,
+                      so the action is hidden rather than failing. */}
+                  {pin.trim() && (
+                    <Button
+                      onClick={() => setConfirmDelete(true)}
+                      startIcon={<Trash size={16} variant="Linear" />}
+                      sx={{
+                        color: '#C84B31',
+                        bgcolor: '#FFF5F2',
+                        border: '1px solid rgba(200, 75, 49, 0.25)',
+                        borderRadius: '100px',
+                        px: 2.5,
+                        py: 1.2,
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        textTransform: 'none',
+                        '&:hover': { bgcolor: '#FDEAE4', borderColor: 'rgba(200, 75, 49, 0.4)' },
+                      }}
+                    >
+                      Hapus laporan
+                    </Button>
+                  )}
                 </Stack>
               </Stack>
 

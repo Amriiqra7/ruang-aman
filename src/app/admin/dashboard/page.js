@@ -7,7 +7,7 @@ import Typography from "@mui/material/Typography";
 import Skeleton from "@mui/material/Skeleton";
 import Alert from "@mui/material/Alert";
 import { People, DocumentText, Warning2, Chart2 } from "iconsax-react";
-import { superAdminService } from "@/services/services";
+import { superAdminService, campusAdminService } from "@/services/services";
 import { useAuth } from "@/context/AuthContext";
 import { FilterSelect } from "@/components/dashboard/FilterSelect";
 import { C, SurfaceCard } from "@/components/dashboard/PortalUI";
@@ -178,10 +178,16 @@ export default function AdminDashboardPage() {
 
   useEffect(() => setMounted(true), []);
 
+  // A campus Admin has no per-campus list — that is a Super Admin view — so
+  // its figures come from the campus stats endpoint, scoped by the JWT.
+  const isCampusAdmin = user?.role === "admin";
+
   useEffect(() => {
     let cancelled = false;
-    superAdminService
-      .stats()
+    const call = isCampusAdmin
+      ? campusAdminService.stats()
+      : superAdminService.stats();
+    call
       .then((res) => !cancelled && setRawStats(res?.data || res))
       .catch(
         (e) => !cancelled && setError(e.message || "Gagal memuat statistik."),
@@ -189,7 +195,7 @@ export default function AdminDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isCampusAdmin]);
 
   // One request carries both the global totals and per-campus breakdown, so
   // the campus filter swaps the visible figures without another round trip.
@@ -288,7 +294,13 @@ export default function AdminDashboardPage() {
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1.25}
-            sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mb: 2 }}
+            sx={{
+              alignItems: { sm: "center" },
+              justifyContent: "space-between",
+              mb: 2,
+              // Only a Super Admin can switch campus.
+              display: isCampusAdmin ? "none" : "flex",
+            }}
           >
             <Typography sx={{ fontSize: "0.82rem", color: C.muted }}>
               {universityFilter
@@ -309,6 +321,7 @@ export default function AdminDashboardPage() {
                 })),
               ]}
             />
+
           </Stack>
 
           <Box

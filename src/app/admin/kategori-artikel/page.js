@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -14,7 +13,7 @@ import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
-import { Add, Edit2, Trash, ArrowLeft } from 'iconsax-react';
+import { Add, Edit2, Trash } from 'iconsax-react';
 import { superAdminService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
 import {
@@ -89,14 +88,6 @@ export default function AdminKategoriArtikelPage() {
   return (
     <Box>
       <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href="/admin/artikel"
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
         <Button
           variant="contained"
           startIcon={<Add size={16} />}

@@ -101,17 +101,6 @@ export default function CreateUniversityForm() {
 
   return (
     <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href={'/admin/universitas'}
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
-      </Box>
-
       <SurfaceCard>
         <Box component="form" onSubmit={submit}>
           <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
@@ -251,8 +240,13 @@ export default function CreateUniversityForm() {
             {error && <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>}
 
             <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
-              <Button component={Link} href="/admin/universitas" sx={secondaryBtnSx}>
-                Batal
+              <Button
+                component={Link}
+                href="/admin/universitas"
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={secondaryBtnSx}
+              >
+                Kembali
               </Button>
               <Button type="submit" variant="contained" disabled={busy} sx={primaryBtnSx}>
                 {busy ? 'Menyimpan…' : 'Simpan'}

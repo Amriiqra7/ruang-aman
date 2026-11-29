@@ -136,14 +136,21 @@ export default function PenggunaPage() {
     const target = pendingToggle;
     const wasActive = isActive(target);
     setPendingToggle(null);
-    const { ok } = await withToast(
+    // A 409 carries the rule itself (min. 1 / max. 2 active admins), so the
+    // server's sentence is what the admin needs to read.
+    const { ok, error: err } = await withToast(
       superAdminService.toggleUser(target.id || target.user_id),
       {
         loading: "Mengubah akses akun…",
         success: `Akun @${target.username} ${wasActive ? "dinonaktifkan" : "diaktifkan"}.`,
       },
     );
-    if (ok) load();
+    if (ok) {
+      setError("");
+      load();
+      return;
+    }
+    if (err?.status === 409) setError(err.message);
   };
 
   // Rows are one server page; the role and text filters narrow that page.

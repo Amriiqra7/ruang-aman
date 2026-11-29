@@ -107,6 +107,22 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
   const [rememberedUniversity] = useUniversityFilter('direktori');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Category names are a server master list; the constant is the seed for an
+  // unreachable backend.
+  const [categories, setCategories] = useState(CATEGORIES);
+
+  useEffect(() => {
+    let alive = true;
+    (service.directoryCategories ? service.directoryCategories() : Promise.resolve([]))
+      .then((data) => {
+        const names = (Array.isArray(data) ? data : data?.data || []).map((c) => c.name).filter(Boolean);
+        if (alive && names.length) setCategories(names);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [service]);
 
   useEffect(() => {
     if (lockUniversity) return;
@@ -214,17 +230,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
 
   return (
     <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href={basePath}
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
-      </Box>
-
       <SurfaceCard>
         <Box component="form" onSubmit={save}>
           <Stack spacing={2.25} sx={{ width: '100%', maxWidth: 'none' }}>
@@ -271,7 +276,7 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
                     sx={inputSx}
                     inputProps={{ 'aria-label': 'Tipe layanan' }}
                   >
-                    {CATEGORIES.map((c) => (
+                    {categories.map((c) => (
                       <MenuItem key={c} value={c} sx={{ fontSize: '0.85rem' }}>
                         {c}
                       </MenuItem>
@@ -402,8 +407,13 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
             {error && <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>}
 
             <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
-              <Button component={Link} href={basePath} sx={secondaryBtnSx}>
-                Batal
+              <Button
+                component={Link}
+                href={basePath}
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={secondaryBtnSx}
+              >
+                Kembali
               </Button>
               <Button
                 type="submit"

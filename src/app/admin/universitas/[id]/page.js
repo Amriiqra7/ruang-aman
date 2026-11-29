@@ -191,7 +191,7 @@ export default function UniversitasDetailPage() {
             {locations.length === 0 ? (
               <EmptyState
                 title="Belum ada lokasi"
-                description="Admin kampus menambahkan titik lokasi di portal kampus."
+                description="Admin kampus menambahkan titik lokasi di kampus."
               />
             ) : (
               <Stack divider={<Divider sx={{ borderColor: C.hairline }} />}>

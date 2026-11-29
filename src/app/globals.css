@@ -15,9 +15,17 @@ body {
   box-sizing: border-box;
 }
 
-/* iconsax-react ships its `color="currentColor"` default via defaultProps, which
-   React 19 ignores for function components. Paths then carry no stroke/fill and
-   the icon disappears. Fall back to the inherited text color. */
+/* Icons are inline SVGs; left on the text baseline they sit a few pixels high
+   inside a centred block. `display: block` gives them their own box, which
+   `textAlign: center` and `mx: auto` then centre exactly. MUI's own SvgIcon is
+   excluded: it already manages its own box inside buttons. */
+svg[fill="none"]:not(.MuiSvgIcon-root) {
+  display: block;
+}
+
+/* Iconsax uses `defaultProps.color`, which React 19 ignores for function
+   components. Paths then carry no stroke/fill and the icon disappears.
+   Fall back to the inherited text color. */
 svg[fill="none"] path[stroke-width]:not([stroke]) {
   stroke: currentColor;
 }

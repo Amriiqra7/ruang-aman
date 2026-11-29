@@ -46,7 +46,7 @@ import {
   tableHeadCellSx,
 } from '@/components/dashboard/PortalUI';
 
-// Mirrors the values the backend documents for `category`.
+// Seed only: the live list is `help_directory_categories`.
 const CATEGORIES = [
   'Satgas PPKS',
   'Konselor & Psikolog',
@@ -54,11 +54,6 @@ const CATEGORIES = [
   'Hotline Darurat',
   'Layanan Medis',
   'Rumah Aman',
-];
-
-const TYPE_FILTERS = [
-  { value: '', label: 'Semua tipe' },
-  ...CATEGORIES.map((c) => ({ value: c, label: c })),
 ];
 
 // Shared by Super Admin (/api/superadmin/directory) and campus Admin
@@ -74,6 +69,27 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
   const [universityFilter, setUniversityFilter] = useUniversityFilter('direktori');
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
+  // Filter options come from the category master, not the row values, so a
+  // brand-new category is selectable before the first service uses it.
+  const [categories, setCategories] = useState(CATEGORIES);
+
+  useEffect(() => {
+    let alive = true;
+    (service.directoryCategories ? service.directoryCategories() : Promise.resolve([]))
+      .then((data) => {
+        const names = (Array.isArray(data) ? data : data?.data || []).map((c) => c.name).filter(Boolean);
+        if (alive && names.length) setCategories(names);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [service]);
+
+  const typeFilters = useMemo(
+    () => [{ value: '', label: 'Semua tipe' }, ...categories.map((c) => ({ value: c, label: c }))],
+    [categories]
+  );
 
   useEffect(() => {
     // Campus admins cannot list universities; their scope is the JWT.
@@ -207,7 +223,7 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
             onChange={setCategoryFilter}
             label="Tipe layanan"
             minWidth={200}
-            options={TYPE_FILTERS}
+            options={typeFilters}
           />
           {!lockUniversity && (
             <Button

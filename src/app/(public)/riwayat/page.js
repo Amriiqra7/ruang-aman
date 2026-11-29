@@ -255,7 +255,9 @@ function RiwayatContent() {
 
       {items && items.length === 0 && (
         <Card sx={{ p: 5, textAlign: "center" }}>
-          <DocumentText size={30} variant="Bulk" color="#8A85A6" />
+          <Box sx={{ display: "flex", justifyContent: "center" }}>
+            <DocumentText size={30} variant="Bulk" color="#8A85A6" />
+          </Box>
           <Typography sx={{ fontWeight: 700, mt: 1.5, mb: 0.5 }}>
             Belum ada laporan terhubung
           </Typography>
@@ -307,9 +309,9 @@ function RiwayatContent() {
                     <Button
                       size="small"
                       component={Link}
-                      href={`/chat?case_code=${encodeURIComponent(r.case_code)}`}
+                      href={`/lacak?case_code=${encodeURIComponent(r.case_code)}`}
                     >
-                      Chat
+                      Detail
                     </Button>
                   </TableCell>
                 </TableRow>

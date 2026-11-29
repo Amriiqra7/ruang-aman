@@ -138,18 +138,7 @@ export default function ArticleForm({ articleId }) {
 
   return (
     <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href={'/admin/artikel'}
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
-      </Box>
-
-      {error && (
+            {error && (
         <Typography sx={{ fontSize: '0.82rem', color: C.rust, mb: 2 }}>{error}</Typography>
       )}
 
@@ -271,8 +260,13 @@ export default function ArticleForm({ articleId }) {
             </LabeledField>
 
             <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
-              <Button component={Link} href="/admin/artikel" sx={secondaryBtnSx}>
-                Batal
+              <Button
+                component={Link}
+                href="/admin/artikel"
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={secondaryBtnSx}
+              >
+                Kembali
               </Button>
               <Button
                 type="submit"

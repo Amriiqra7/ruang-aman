@@ -16,7 +16,7 @@ import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Divider from "@mui/material/Divider";
 import Tooltip from "@mui/material/Tooltip";
-import { ArrowLeft, Eye, EyeSlash } from "iconsax-react";
+import { ArrowLeft, Eye, EyeSlash, Sms } from "iconsax-react";
 import { useAuth } from "@/context/AuthContext";
 import { authService, universityService } from "@/services/services";
 import { withToast } from "@/services/toastAction";
@@ -51,6 +51,8 @@ export default function DaftarPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Set once the account exists but still needs its email confirmed.
+  const [registered, setRegistered] = useState(null);
 
   useEffect(() => {
     universityService
@@ -115,31 +117,45 @@ export default function DaftarPage() {
       }),
       { loading: "Membuat akun…", success: "Akun berhasil dibuat." },
     );
+    setBusy(false);
 
-    if (ok) {
-      if (result?.token) setToken(result.token);
-      const loginRes = await withToast(
-        login({ username: trimmedUser, password: form.password }),
-        {
-          loading: "Masuk ke akun baru…",
-          success: "Selamat datang di Ruang Aman.",
-        },
-      );
-      setBusy(false);
-      router.push(
-        loginRes.ok && form.role === "satgas"
-          ? "/satgas/dashboard"
-          : "/riwayat",
+    if (!ok) {
+      setError(
+        err?.status === 409
+          ? "Nama pengguna tersebut sudah dipakai. Silakan gunakan nama lain."
+          : err?.message || "Pendaftaran gagal. Silakan coba kembali.",
       );
       return;
     }
 
-    setBusy(false);
-    setError(
-      err?.status === 409
-        ? "Nama pengguna tersebut sudah dipakai. Silakan gunakan nama lain."
-        : err?.message || "Pendaftaran gagal. Silakan coba kembali.",
+    // A new account has no session until its email is confirmed, so the form
+    // hands off to the verification screen instead of logging in.
+    if (result?.verification_email_sent !== false || !result?.token) {
+      setRegistered({ username: trimmedUser, sent: result?.verification_email_sent !== false });
+      return;
+    }
+
+    // Older backend revision: registers and hands back a token straight away.
+    setToken(result.token);
+    const loginRes = await withToast(
+      login({ username: trimmedUser, password: form.password }),
+      {
+        loading: "Masuk ke akun baru…",
+        success: "Selamat datang di Ruang Aman.",
+      },
     );
+    router.push(
+      loginRes.ok && form.role === "satgas" ? "/satgas/dashboard" : "/riwayat",
+    );
+  };
+
+  const resendVerification = async () => {
+    if (!registered) return;
+    const { ok } = await withToast(
+      authService.sendVerification(registered.username),
+      { loading: "Mengirim ulang tautan…", success: "Tautan verifikasi dikirim." },
+    );
+    if (ok) setRegistered((r) => ({ ...r, sent: true }));
   };
 
   return (
@@ -153,6 +169,90 @@ export default function DaftarPage() {
       }}
     >
       <Container maxWidth="sm">
+        {registered ? (
+          <Card
+            sx={{
+              p: { xs: 3.5, sm: 4.5 },
+              maxWidth: 500,
+              mx: "auto",
+              borderRadius: "20px",
+              border: "1px solid #E7E3EB",
+              boxShadow: "0 20px 48px rgba(37, 37, 56, 0.05)",
+              bgcolor: "#FFFFFF",
+              textAlign: "center",
+            }}
+          >
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: "50%",
+                bgcolor: "#E8EFFA",
+                color: "#466B9D",
+                display: "grid",
+                placeItems: "center",
+                mx: "auto",
+                mb: 2.5,
+              }}
+            >
+              <Sms size={26} variant="Bulk" color="currentColor" />
+            </Box>
+            <Typography
+              variant="h2"
+              sx={{ fontSize: 22, fontWeight: 700, color: "#252538", mb: 1 }}
+            >
+              Cek emailmu untuk verifikasi
+            </Typography>
+            <Typography sx={{ fontSize: 13, color: "#626477", lineHeight: 1.65, mb: 3 }}>
+              Akun <strong>@{registered.username}</strong> sudah dibuat. Kami mengirim tautan
+              verifikasi ke email yang kamu daftarkan. Tautan berlaku 30 menit dan hanya bisa
+              dipakai sekali.
+            </Typography>
+
+            {!registered.sent && (
+              <Alert severity="info" sx={{ borderRadius: "10px", fontSize: 12.5, mb: 2.5, textAlign: "left" }}>
+                Email verifikasi belum terkirim. Coba kirim ulang, atau hubungi pengelola kampus
+                bila tetap tidak masuk.
+              </Alert>
+            )}
+
+            <Stack spacing={1.5}>
+              <Button
+                onClick={resendVerification}
+                variant="contained"
+                sx={{
+                  py: 1.3,
+                  borderRadius: "10px",
+                  bgcolor: "#514B7D",
+                  color: "#FFFFFF",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  textTransform: "none",
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: "#3F3A64", boxShadow: "none" },
+                }}
+              >
+                Kirim ulang tautan
+              </Button>
+              <Button
+                component={Link}
+                href="/login"
+                sx={{
+                  color: "#514B7D",
+                  fontSize: 13,
+                  fontWeight: 650,
+                  textTransform: "none",
+                  "&:hover": { bgcolor: "transparent", textDecoration: "underline" },
+                }}
+              >
+                Sudah verifikasi? Masuk
+              </Button>
+              <Typography sx={{ fontSize: 11.5, color: "#85818C", lineHeight: 1.6 }}>
+                Tidak perlu akun untuk melapor. Pelaporan anonim tetap tersedia.
+              </Typography>
+            </Stack>
+          </Card>
+        ) : (
         <Card
           sx={{
             position: "relative",
@@ -444,6 +544,7 @@ export default function DaftarPage() {
             </Stack>
           </Stack>
         </Card>
+        )}
       </Container>
     </Box>
   );

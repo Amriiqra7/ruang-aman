@@ -20,14 +20,15 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableContainer from '@mui/material/TableContainer';
 import InputAdornment from '@mui/material/InputAdornment';
-import { SearchNormal1, DocumentDownload } from 'iconsax-react';
+import { SearchNormal1, DocumentDownload, ArrowRight2 } from 'iconsax-react';
 import toast from 'react-hot-toast';
-import { formatDate, satgasService } from '@/services/services';
+import { formatDate, satgasService, publicService } from '@/services/services';
+import TablePager from '@/components/dashboard/TablePager';
+import { useAuth } from '@/context/AuthContext';
 import {
   C,
   EmptyState,
   MetricStrip,
-  PageHeader,
   StatusDotBadge,
   SurfaceCard,
   inputSx,
@@ -72,6 +73,9 @@ export default function SatgasDashboardPage() {
 function SatgasDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, ready } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const initialSearch = searchParams.get('search') || '';
 
   const [rows, setRows] = useState(null);
@@ -85,6 +89,22 @@ function SatgasDashboardContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [exporting, setExporting] = useState(false);
+  // Categories are a server-owned master list; the constant is only the seed.
+  const [categories, setCategories] = useState(CATEGORIES);
+
+  useEffect(() => {
+    let alive = true;
+    publicService
+      .incidentCategories()
+      .then((rows) => {
+        const names = rows.map((c) => c.name).filter(Boolean);
+        if (alive && names.length) setCategories(names);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = useCallback(() => {
     satgasService
@@ -133,11 +153,19 @@ function SatgasDashboardContent() {
     setPage(1);
   }, [tab, priority, category, query]);
 
+  // The file mirrors the filters on screen, otherwise it is a different dataset
+  // from the one the Satgas is reading.
   const exportCsv = async () => {
     setExporting(true);
     try {
-      await satgasService.downloadExport(new Date().getFullYear());
-      toast.success('Rekapitulasi CSV diunduh.');
+      await satgasService.downloadExport({
+        year: new Date().getFullYear(),
+        status: tab || undefined,
+        priority: priority || undefined,
+        category: category || undefined,
+        search: query.trim() || undefined,
+      });
+      toast.success('Laporan CSV diunduh.');
     } catch (err) {
       toast.error(err?.message || 'Rekapitulasi tidak dapat diunduh.');
     } finally {
@@ -159,10 +187,51 @@ function SatgasDashboardContent() {
 
   return (
     <Box>
-      <PageHeader
-        title="Daftar kasus"
-        subtitle="Kotak masuk kasus. Prioritaskan yang mendesak, lalu tindak lanjuti sesuai status."
-      />
+      <Box
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: '12px',
+          mb: 3,
+          px: { xs: 3, md: 5 },
+          py: { xs: 3, md: 4 },
+          color: '#FFFFFF',
+          background: `linear-gradient(115deg, ${C.plum} 0%, #6B62A3 55%, #8B82C4 100%)`,
+        }}
+      >
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            width: 460,
+            height: 460,
+            right: -80,
+            top: -220,
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.22)',
+            boxShadow: '0 0 0 120px rgba(255,255,255,0.05)',
+            pointerEvents: 'none',
+          }}
+        />
+        <Box sx={{ position: 'relative' }}>
+          <Typography
+            component="h2"
+            sx={{
+              fontFamily: 'var(--font-plus-jakarta), sans-serif',
+              fontSize: { xs: '1.5rem', md: '2rem' },
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.2,
+              color: '#FFFFFF',
+            }}
+          >
+            Halo{mounted && ready && user ? `, ${user.display_name || user.username}` : ''}
+          </Typography>
+          <Typography sx={{ mt: 1, fontSize: { xs: '0.85rem', md: '0.95rem' }, color: 'rgba(255,255,255,0.88)' }}>
+            Kotak masuk kasus kampusmu. Prioritaskan yang mendesak, lalu tindak lanjuti sesuai status.
+          </Typography>
+        </Box>
+      </Box>
 
       <MetricStrip
         items={[
@@ -286,7 +355,7 @@ function SatgasDashboardContent() {
             sx={{ ...inputSx, minWidth: { md: 185 } }}
           >
             <MenuItem value="">Semua kategori</MenuItem>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <MenuItem key={c} value={c}>
                 {c}
               </MenuItem>
@@ -404,7 +473,10 @@ function SatgasDashboardContent() {
                             '&:hover': { bgcolor: 'rgba(81, 75, 125, 0.14)' },
                           }}
                         >
-                          Buka →
+                          Buka
+                          <Box component="span" sx={{ display: 'inline-flex', ml: 0.5 }}>
+                            <ArrowRight2 size={13} variant="Linear" color="currentColor" />
+                          </Box>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -416,37 +488,13 @@ function SatgasDashboardContent() {
         )}
 
         {/* Server pagination: page size is 20, totals come from the envelope. */}
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          sx={{
-            alignItems: { sm: 'center' },
-            justifyContent: 'space-between',
-            px: 2,
-            py: 1.5,
-            borderTop: `1px solid ${C.hairline}`,
-          }}
-        >
-          <Typography sx={{ fontSize: '0.75rem', color: C.meta }}>
-            {totalItems} kasus · halaman {page} dari {totalPages}
-          </Typography>
-          <Stack direction="row" spacing={1}>
-            <Button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              sx={{ ...secondaryBtnSx, py: 0.5, px: 1.5, fontSize: '0.78rem' }}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              sx={{ ...secondaryBtnSx, py: 0.5, px: 1.5, fontSize: '0.78rem' }}
-            >
-              Berikutnya
-            </Button>
-          </Stack>
-        </Stack>
+        <TablePager
+          page={page}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          unit="kasus"
+          onChange={setPage}
+        />
       </SurfaceCard>
     </Box>
   );

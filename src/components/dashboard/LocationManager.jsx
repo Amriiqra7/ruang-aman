@@ -43,6 +43,9 @@ export default function LocationManager({ service, showUniversityFilter = false 
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
+  // The panel mode is a separate value from the open flag: the map must stay
+  // mounted while switching detail → edit → back, or every switch refetches
+  // tiles and the camera jumps.
   const [panel, setPanel] = useState(null); // { mode: 'view'|'edit'|'new', row }
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -150,7 +153,7 @@ export default function LocationManager({ service, showUniversityFilter = false 
       radius: Number(form.areaRadius),
     };
     setBusy(true);
-    const isEdit = panel.mode === 'edit';
+    const isEdit = panel?.mode === 'edit';
     const call = isEdit
       ? service.updateLocation(panel.row.id, payload)
       : service.createLocation(payload);
@@ -183,7 +186,14 @@ export default function LocationManager({ service, showUniversityFilter = false 
     return (id) => map.get(id) || '—';
   }, [universities]);
 
-  const mapRadius = panel?.mode === 'edit' || panel?.mode === 'new' ? Number(form.areaRadius) || 120 : 0;
+  const mapRadius =
+    panel?.mode === 'edit' || panel?.mode === 'new'
+      ? Number(form.areaRadius) || 120
+      : 0;
+  // In view mode the selected row's circle is drawn from its own radius, so
+  // the pin on the map matches what the detail panel says.
+  const activeRadius =
+    panel?.mode === 'view' ? Number(panel.row?.radius) || 0 : 0;
 
   return (
     <Box>
@@ -207,12 +217,15 @@ export default function LocationManager({ service, showUniversityFilter = false 
             <MapPicker
               latitude={panel?.mode === 'view' ? panel.row.latitude : form.latitude}
               longitude={panel?.mode === 'view' ? panel.row.longitude : form.longitude}
-              radius={mapRadius}
+              radius={panel?.mode === 'view' ? activeRadius : mapRadius}
               areas={rows || []}
               activeId={panel?.row?.id}
               campusArea={campusArea}
               onPick={handleMapPick}
               onAreaClick={openView}
+              // Adding or editing must not move the camera: the campus view
+              // stays where it was while the panel changes.
+              fitToPoint={panel?.mode !== 'edit' && panel?.mode !== 'new'}
               height={520}
             />
             <Typography sx={{ fontSize: '0.72rem', color: C.meta, mt: 1 }}>
@@ -364,14 +377,11 @@ export default function LocationManager({ service, showUniversityFilter = false 
                     sx={inputSx}
                   />
                 </LabeledField>
-                <Stack direction="row" spacing={1.25}>
-                  <Button onClick={() => setPanel(null)} sx={{ ...secondaryBtnSx, flex: 1 }}>
-                    Batal
-                  </Button>
-                  <Button type="submit" variant="contained" disabled={busy} sx={{ ...primaryBtnSx, flex: 1 }}>
-                    {busy ? 'Menyimpan…' : 'Simpan'}
-                  </Button>
-                </Stack>
+                {/* The card header's Tutup is this form's cancel; a second
+                    cancel button under the fields only duplicated it. */}
+                <Button type="submit" variant="contained" disabled={busy} sx={primaryBtnSx}>
+                  {busy ? 'Menyimpan…' : 'Simpan'}
+                </Button>
               </Stack>
             </Box>
           )}

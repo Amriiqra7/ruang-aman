@@ -142,9 +142,6 @@ export default function AdminArtikelPage() {
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.25, mb: 2 }}>
-        <Button component={Link} href="/admin/artikel/kategori" sx={secondaryBtnSx}>
-          Kelola kategori
-        </Button>
         <Button
           component={Link}
           href="/admin/artikel/new"

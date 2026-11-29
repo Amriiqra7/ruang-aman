@@ -25,7 +25,11 @@ import RuangAmanLogo, { RuangAmanShieldIcon } from '@/components/common/RuangAma
 const SIDEBAR_WIDTH = 240;
 const RAIL_WIDTH = 76;
 
-const FLUSH_ROUTES = new Set(['/admin/dashboard']);
+const FLUSH_ROUTES = new Set(['/admin/dashboard', '/satgas/dashboard']);
+
+// The dashboard's own greeting banner is the page title; a second heading
+// above it only repeats the word "Dashboard".
+const isDashboard = (pathname) => /^\/(admin|satgas|admin-universitas)\/dashboard\/?$/.test(pathname || '');
 
 
 const ROLE_LABEL = {
@@ -52,6 +56,10 @@ const PAGE_TITLE = {
   universitas: 'Universitas',
   'pengajuan-universitas': 'Pengajuan universitas',
   satgas: 'Satgas kampus',
+  heatmap: 'Area rawan',
+  'kategori-insiden': 'Kategori pelaporan',
+  'kategori-direktori': 'Kategori direktori',
+  'kategori-artikel': 'Kategori artikel',
   lokasi: 'Lokasi kejadian',
   kasus: 'Kasus',
   new: 'Baru',
@@ -146,6 +154,10 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
   const [railHover, setRailHover] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
   const [mounted, setMounted] = useState(false);
+  // Accordion groups open by default; a group is only collapsed by the user.
+  const [openGroups, setOpenGroups] = useState(() =>
+    (nav.filter((n) => n.children?.length) || []).map((n) => n.label)
+  );
   const pageTitle = titleFor(pathname);
 
   useEffect(() => setMounted(true), []);
@@ -207,6 +219,157 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: isCollapsed ? 1 : 1.5, py: 2 }}>
         <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {nav.map((item) => {
+            // A parent with `children` renders as a group: the header toggles,
+            // the children are the pages. Parents have no own route.
+            if (item.children?.length) {
+              const ChildIcon = item.icon;
+              // A group whose parent has its own route is active on that route
+              // too, not only on its children's paths.
+              const childActive =
+                (item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ||
+                item.children.some(
+                  (c) => pathname === c.href || pathname.startsWith(`${c.href}/`)
+                );
+              const open = openGroups.includes(item.label);
+              const toggle = () =>
+                setOpenGroups((cur) =>
+                  cur.includes(item.label)
+                    ? cur.filter((l) => l !== item.label)
+                    : [...cur, item.label]
+                );
+              // Groups with their own route (Direktori → Kategori direktori)
+              // open by clicking the label; the chevron only toggles.
+              const onHeader = () => {
+                if (item.href && !isCollapsed) {
+                  setMobileOpen(false);
+                  router.push(item.href);
+                  setOpenGroups((cur) =>
+                    cur.includes(item.label) ? cur : [...cur, item.label]
+                  );
+                  return;
+                }
+                toggle();
+              };
+
+              return (
+                <Box key={item.label}>
+                  <ListItemButton
+                    onClick={onHeader}
+                    aria-expanded={open}
+                    title={isCollapsed ? item.label : undefined}
+                    sx={{
+                      borderRadius: '8px',
+                      px: isCollapsed ? 0 : 1.5,
+                      py: 1,
+                      justifyContent: isCollapsed ? 'center' : 'flex-start',
+                      color: childActive ? C.plum : C.muted,
+                      bgcolor:
+                        childActive && item.href && !item.children.some((c) => pathname.startsWith(c.href))
+                          ? C.plumSoft
+                          : 'transparent',
+                      '&:hover': {
+                        bgcolor: 'rgba(41, 39, 56, 0.04)',
+                        color: childActive ? C.plum : C.ink,
+                      },
+                    }}
+                  >
+                    {ChildIcon && (
+                      <ListItemIcon
+                        sx={{
+                          minWidth: isCollapsed ? 0 : 32,
+                          justifyContent: 'center',
+                          color: 'inherit',
+                        }}
+                      >
+                        <ChildIcon
+                          size={isCollapsed ? 22 : 18}
+                          variant={childActive ? 'Bulk' : 'Linear'}
+                          color="currentColor"
+                        />
+                      </ListItemIcon>
+                    )}
+                    {!isCollapsed && (
+                      <>
+                        <ListItemText
+                          primary={item.label}
+                          slotProps={{
+                            primary: {
+                              sx: { fontSize: '0.85rem', fontWeight: childActive ? 600 : 500 },
+                            },
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', color: C.meta }}>
+                          {/* The chevron is its own button so expanding a group
+                              never navigates away from the parent page. */}
+                          <Box
+                            component="span"
+                            role="button"
+                            aria-label={open ? 'Tutup submenu' : 'Buka submenu'}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggle();
+                            }}
+                            sx={{ display: 'inline-flex', p: 0.25, borderRadius: '4px', '&:hover': { bgcolor: 'rgba(41,39,56,0.06)' } }}
+                          >
+                            {open ? (
+                              <ArrowDown2 size={14} variant="Linear" />
+                            ) : (
+                              <ArrowRight2 size={14} variant="Linear" />
+                            )}
+                          </Box>
+                        </Box>
+                      </>
+                    )}
+                  </ListItemButton>
+
+                  {open &&
+                    item.children.map((child) => {
+                      const subActive =
+                        pathname === child.href || pathname.startsWith(`${child.href}/`);
+                      return (
+                        <ListItemButton
+                          key={child.href}
+                          component={Link}
+                          href={child.href}
+                          onClick={() => setMobileOpen(false)}
+                          aria-current={subActive ? 'page' : undefined}
+                          sx={{
+                            borderRadius: '8px',
+                            ml: isCollapsed ? 0 : 1.75,
+                            px: isCollapsed ? 0 : 1.5,
+                            py: 0.75,
+                            justifyContent: isCollapsed ? 'center' : 'flex-start',
+                            color: subActive ? C.plum : C.muted,
+                            bgcolor: subActive ? C.plumSoft : 'transparent',
+                            '&:hover': {
+                              bgcolor: subActive
+                                ? 'rgba(81, 75, 125, 0.12)'
+                                : 'rgba(41, 39, 56, 0.04)',
+                              color: subActive ? C.plum : C.ink,
+                            },
+                          }}
+                        >
+                          {!isCollapsed && (
+                            <ListItemText
+                              primary={child.label}
+                              slotProps={{
+                                primary: {
+                                  sx: {
+                                    fontSize: '0.8rem',
+                                    fontWeight: subActive ? 600 : 500,
+                                    pl: 1.25,
+                                  },
+                                },
+                              }}
+                            />
+                          )}
+                        </ListItemButton>
+                      );
+                    })}
+                </Box>
+              );
+            }
+
             const active =
               pathname === item.href ||
               (item.href !== '/' && pathname.startsWith(`${item.href}/`));
@@ -468,6 +631,8 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               letterSpacing: '-0.02em',
               lineHeight: 1.25,
               mb: 2.5,
+              // The dashboard banner carries its own heading.
+              display: isDashboard(pathname) ? 'none' : 'block',
             }}
           >
             {pageTitle}

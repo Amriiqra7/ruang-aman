@@ -14,7 +14,7 @@ export default function ThemeRegistry({ children }) {
         <CssBaseline />
         <AuthProvider>{children}</AuthProvider>
         <Toaster
-          position="top-center"
+          position="top-right"
           gutter={10}
           toastOptions={{
             duration: 4000,

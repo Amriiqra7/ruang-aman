@@ -408,54 +408,54 @@ export default function Home() {
                 {/* Staggered by 70ms: a group of three reads as one motion
                     instead of three independent pops. */}
                 <Reveal delay={idx * 70} style={{ height: "100%" }}>
-                <Paper
-                  elevation={0}
-                  className="ra-lift"
-                  sx={{
-                    p: "26px",
-                    height: "100%",
-                    borderRadius: "20px",
-                    bgcolor: "#FFFFFF",
-                    border: "1px solid #ECE7F3",
-                    boxShadow: "0 4px 16px rgba(81, 75, 125, 0.04)",
-                    transition: "transform 0.2s, box-shadow 0.2s",
-                    "&:hover": {
-                      transform: "translateY(-2px)",
-                      boxShadow: "0 12px 32px rgba(37, 37, 56, 0.06)",
-                    },
-                  }}
-                >
-                  <Box
+                  <Paper
+                    elevation={0}
+                    className="ra-lift"
                     sx={{
-                      width: 39,
-                      height: 39,
-                      borderRadius: "10px",
-                      bgcolor: "#F2EEFA",
-                      display: "grid",
-                      placeItems: "center",
-                      mb: 2.25,
+                      p: "26px",
+                      height: "100%",
+                      borderRadius: "20px",
+                      bgcolor: "#FFFFFF",
+                      border: "1px solid #ECE7F3",
+                      boxShadow: "0 4px 16px rgba(81, 75, 125, 0.04)",
+                      transition: "transform 0.2s, box-shadow 0.2s",
+                      "&:hover": {
+                        transform: "translateY(-2px)",
+                        boxShadow: "0 12px 32px rgba(37, 37, 56, 0.06)",
+                      },
                     }}
                   >
-                    {item.icon}
-                  </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{
-                      fontSize: 16,
-                      fontWeight: 700,
-                      color: "#252538",
-                      mb: 1,
-                      fontFamily: "var(--font-plus-jakarta), sans-serif",
-                    }}
-                  >
-                    {item.title}
-                  </Typography>
-                  <Typography
-                    sx={{ fontSize: 13, color: "#626477", lineHeight: 1.55 }}
-                  >
-                    {item.body}
-                  </Typography>
-                </Paper>
+                    <Box
+                      sx={{
+                        width: 39,
+                        height: 39,
+                        borderRadius: "10px",
+                        bgcolor: "#F2EEFA",
+                        display: "grid",
+                        placeItems: "center",
+                        mb: 2.25,
+                      }}
+                    >
+                      {item.icon}
+                    </Box>
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: "#252538",
+                        mb: 1,
+                        fontFamily: "var(--font-plus-jakarta), sans-serif",
+                      }}
+                    >
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      sx={{ fontSize: 13, color: "#626477", lineHeight: 1.55 }}
+                    >
+                      {item.body}
+                    </Typography>
+                  </Paper>
                 </Reveal>
               </Grid>
             ))}

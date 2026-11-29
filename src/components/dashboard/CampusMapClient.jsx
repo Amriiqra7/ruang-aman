@@ -99,7 +99,10 @@ export default function CampusMapClient({
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
     layersRef.current = L.layerGroup().addTo(map);
-    map.setView([-7.2575, 112.7521], 12);
+    // Indonesia overview, not one city: when the data is empty or fully masked
+    // the map must not pretend a specific campus exists. Real bounds override
+    // this as soon as any point is passed in.
+    map.setView([-2.5, 118], 5);
     mapRef.current = map;
 
     // The card may still be measuring on first paint; Leaflet caches a wrong
@@ -124,8 +127,11 @@ export default function CampusMapClient({
     areas.filter(hasCoords).forEach((area) => {
       const active = activeAreaId && area.id === activeAreaId;
       const color = heatColor(area);
+      // The circle is the area it names, not a decorative dot: its radius is
+      // the location's own radius whenever one exists.
+      const heatRadius = Number(area.radius) || 60;
       const circle = L.circle([Number(area.latitude), Number(area.longitude)], {
-        radius: Math.max(Number(area.radius) || 60, 40),
+        radius: Math.max(heatRadius, 40),
         color,
         weight: active ? 3 : 1.5,
         fillColor: color,

@@ -1,19 +1,19 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import Autocomplete from '@mui/material/Autocomplete';
-import InputAdornment from '@mui/material/InputAdornment';
-import IconButton from '@mui/material/IconButton';
-import { ArrowLeft, Eye, EyeSlash } from 'iconsax-react';
-import { campusAdminService } from '@/services/services';
-import { withToast } from '@/services/toastAction';
+import { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import Autocomplete from "@mui/material/Autocomplete";
+import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
+import { ArrowLeft, Eye, EyeSlash } from "iconsax-react";
+import { campusAdminService } from "@/services/services";
+import { withToast } from "@/services/toastAction";
 import {
   C,
   LabeledField,
@@ -21,16 +21,16 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from "@/components/dashboard/PortalUI";
 
 const EMPTY = {
-  username: '',
-  password: '',
-  display_name: '',
-  email: '',
-  phone: '',
-  unit: '',
-  location_id: '',
+  username: "",
+  password: "",
+  display_name: "",
+  email: "",
+  phone: "",
+  unit: "",
+  location_id: "",
 };
 
 // Two-column grid, full width. Every field is required except the password
@@ -46,7 +46,7 @@ export default function SatgasForm() {
   const [areas, setAreas] = useState([]);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     campusAdminService
@@ -56,21 +56,21 @@ export default function SatgasForm() {
         const list = Array.isArray(data) ? data : data?.data || [];
         const row = list.find((u) => String(u.id || u.user_id) === String(id));
         if (!row) {
-          setError('Akun Satgas tidak ditemukan.');
+          setError("Akun Satgas tidak ditemukan.");
           setForm(EMPTY);
           return;
         }
         setForm({
           ...EMPTY,
           ...row,
-          password: '',
-          location_id: row.location_id || '',
-          unit: row.unit || '',
+          password: "",
+          location_id: row.location_id || "",
+          unit: row.unit || "",
         });
       })
       .catch((e) => {
         if (!isEdit) return;
-        setError(e.message || 'Gagal memuat akun.');
+        setError(e.message || "Gagal memuat akun.");
         setForm(EMPTY);
       });
   }, [id, isEdit]);
@@ -87,21 +87,25 @@ export default function SatgasForm() {
 
   const submit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     const missing = [
-      ['username', form.username],
-      ['nama tampilan', form.display_name],
-      ['email', form.email],
-      ['telepon', form.phone],
-      ['unit / fakultas', form.unit],
-      ['lokasi', form.location_id],
-    ].find(([key, value]) => (key === 'username' && isEdit ? false : !String(value || '').trim()));
+      ["username", form.username],
+      ["nama tampilan", form.display_name],
+      ["email", form.email],
+      ["telepon", form.phone],
+      ["unit / fakultas", form.unit],
+      ["lokasi", form.location_id],
+    ].find(([key, value]) =>
+      key === "username" && isEdit ? false : !String(value || "").trim(),
+    );
     if (missing) return setError(`Isian ${missing[0]} wajib diisi.`);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim()))
-      return setError('Masukkan alamat email yang valid.');
+      return setError("Masukkan alamat email yang valid.");
     if (!isEdit) {
-      if (form.username.trim().length < 3) return setError('Username minimal 3 karakter.');
-      if (form.password.length < 6) return setError('Kata sandi minimal 6 karakter.');
+      if (form.username.trim().length < 3)
+        return setError("Username minimal 3 karakter.");
+      if (form.password.length < 6)
+        return setError("Kata sandi minimal 6 karakter.");
     }
 
     // Penugasan memakai location_id; `unit` tidak lagi dipakai backend.
@@ -120,35 +124,24 @@ export default function SatgasForm() {
           password: form.password,
         });
     const { ok } = await withToast(call, {
-      loading: 'Menyimpan…',
-      success: isEdit ? 'Akun Satgas diperbarui.' : 'Akun Satgas ditambahkan.',
+      loading: "Menyimpan…",
+      success: isEdit ? "Akun Satgas diperbarui." : "Akun Satgas ditambahkan.",
     });
     setBusy(false);
-    if (ok) router.push('/admin-universitas/satgas');
+    if (ok) router.push("/admin-universitas/satgas");
   };
 
   if (!form) return <SurfaceCard>Memuat…</SurfaceCard>;
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button
-          component={Link}
-          href="/admin-universitas/satgas"
-          startIcon={<ArrowLeft size={15} variant="Linear" />}
-          sx={secondaryBtnSx}
-        >
-          Kembali
-        </Button>
-      </Box>
-
       <SurfaceCard>
-        <Box component="form" onSubmit={submit} sx={{ width: '100%' }}>
+        <Box component="form" onSubmit={submit} sx={{ width: "100%" }}>
           <Stack spacing={2.25}>
             <Box
               sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
                 gap: 2,
               }}
             >
@@ -160,7 +153,7 @@ export default function SatgasForm() {
                       required
                       placeholder="satgas_kampus"
                       value={form.username}
-                      onChange={set('username')}
+                      onChange={set("username")}
                       sx={inputSx}
                     />
                   </LabeledField>
@@ -168,10 +161,10 @@ export default function SatgasForm() {
                     <TextField
                       fullWidth
                       required
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       placeholder="Minimal 6 karakter"
                       value={form.password}
-                      onChange={set('password')}
+                      onChange={set("password")}
                       slotProps={{
                         input: {
                           endAdornment: (
@@ -180,7 +173,9 @@ export default function SatgasForm() {
                                 size="small"
                                 onClick={() => setShowPassword((v) => !v)}
                                 aria-label={
-                                  showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                                  showPassword
+                                    ? "Sembunyikan kata sandi"
+                                    : "Tampilkan kata sandi"
                                 }
                                 sx={{ color: C.meta }}
                               >
@@ -205,7 +200,7 @@ export default function SatgasForm() {
                   required
                   placeholder="Nama lengkap petugas"
                   value={form.display_name}
-                  onChange={set('display_name')}
+                  onChange={set("display_name")}
                   sx={inputSx}
                 />
               </LabeledField>
@@ -216,7 +211,7 @@ export default function SatgasForm() {
                   type="email"
                   placeholder="nama@kampus.ac.id"
                   value={form.email}
-                  onChange={set('email')}
+                  onChange={set("email")}
                   sx={inputSx}
                 />
               </LabeledField>
@@ -226,21 +221,28 @@ export default function SatgasForm() {
                   required
                   placeholder="08xxxxxxxxxx"
                   value={form.phone}
-                  onChange={set('phone')}
+                  onChange={set("phone")}
                   sx={inputSx}
                 />
               </LabeledField>
               <LabeledField label="Unit / fakultas">
                 <Autocomplete
                   options={areas}
-                  getOptionLabel={(a) => a.name || ''}
+                  getOptionLabel={(a) => a.name || ""}
                   isOptionEqualToValue={(o, v) => o.id === v.id}
                   value={areas.find((a) => a.id === form.location_id) || null}
                   onChange={(_, val) =>
-                    setForm((f) => ({ ...f, location_id: val?.id || '', unit: val?.name || f.unit }))
+                    setForm((f) => ({
+                      ...f,
+                      location_id: val?.id || "",
+                      unit: val?.name || f.unit,
+                    }))
                   }
                   noOptionsText="Belum ada lokasi kampus"
-                  sx={{ '& .MuiOutlinedInput-root': inputSx['& .MuiOutlinedInput-root'] }}
+                  sx={{
+                    "& .MuiOutlinedInput-root":
+                      inputSx["& .MuiOutlinedInput-root"],
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
@@ -248,7 +250,10 @@ export default function SatgasForm() {
                       placeholder="Pilih unit atau fakultas"
                       slotProps={{
                         ...params.slotProps,
-                        htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Unit atau fakultas' },
+                        htmlInput: {
+                          ...params.slotProps.htmlInput,
+                          "aria-label": "Unit atau fakultas",
+                        },
                       }}
                     />
                   )}
@@ -256,18 +261,32 @@ export default function SatgasForm() {
               </LabeledField>
             </Box>
 
-            <Typography sx={{ fontSize: '0.78rem', color: C.meta }}>
-              Afiliasi universitas mengikuti akun adminmu dan tidak dapat dipindahkan dari sini.
-            </Typography>
+            {error && (
+              <Typography sx={{ fontSize: "0.82rem", color: C.rust }}>
+                {error}
+              </Typography>
+            )}
 
-            {error && <Typography sx={{ fontSize: '0.82rem', color: C.rust }}>{error}</Typography>}
-
-            <Stack direction="row" spacing={1.25} sx={{ justifyContent: 'flex-end' }}>
-              <Button component={Link} href="/admin-universitas/satgas" sx={secondaryBtnSx}>
-                Batal
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{ justifyContent: "flex-end" }}
+            >
+              <Button
+                component={Link}
+                href="/admin-universitas/satgas"
+                startIcon={<ArrowLeft size={15} variant="Linear" />}
+                sx={secondaryBtnSx}
+              >
+                Kembali
               </Button>
-              <Button type="submit" variant="contained" disabled={busy} sx={primaryBtnSx}>
-                {busy ? 'Menyimpan…' : 'Simpan'}
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={busy}
+                sx={primaryBtnSx}
+              >
+                {busy ? "Menyimpan…" : "Simpan"}
               </Button>
             </Stack>
           </Stack>

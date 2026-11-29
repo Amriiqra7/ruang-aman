@@ -18,10 +18,15 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
+import Menu from '@mui/material/Menu';
+import { Call, Whatsapp } from 'iconsax-react';
 import Chip from '@mui/material/Chip';
-import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity } from 'iconsax-react';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity, Map1 } from 'iconsax-react';
 import { useAuth } from '@/context/AuthContext';
 import { publicService, universityService } from '@/services/services';
+import AreaRawanPanel from './AreaRawanPanel';
 import { scheduleText } from '@/lib/directoryHours';
 import { DEMO_DIRECTORY, withFallback } from '@/services/demoData';
 
@@ -83,6 +88,45 @@ function InfoCircleIcon({ color = '#466B9D', size = 16 }) {
   );
 }
 
+const contactBtnSx = {
+  height: 36,
+  borderRadius: '11px',
+  bgcolor: '#514B7D',
+  color: '#FFFFFF',
+  fontSize: 11,
+  fontWeight: 650,
+  px: 1.5,
+  textTransform: 'none',
+  boxShadow: 'none',
+  textDecoration: 'none',
+  flex: { xs: 1, sm: 'none' },
+  '&:hover': { bgcolor: '#3F3A64', boxShadow: 'none' },
+};
+
+const dialogContactSx = {
+  bgcolor: '#514B7D',
+  color: '#fff',
+  borderRadius: '9px',
+  textTransform: 'none',
+  fontSize: 13,
+  fontWeight: 650,
+  px: 2.5,
+  boxShadow: 'none',
+  textDecoration: 'none',
+  '&:hover': { bgcolor: '#3F3A64', boxShadow: 'none' },
+};
+
+// Every contact value is normalised at the point it becomes a link, so
+// "0811…" dials and "0811…" opens wa.me/62811… — never a dead href.
+function contactHref(item, kind) {
+  if (kind === 'tel') {
+    const tel = item.phone ? String(item.phone).replace(/[^\d+]/g, '') : '';
+    return tel ? `tel:${tel}` : '';
+  }
+  const wa = item.whatsapp ? String(item.whatsapp).replace(/\D/g, '').replace(/^0/, '62') : '';
+  return wa ? `https://wa.me/${wa}` : '';
+}
+
 function ServiceCard({ item, onDetail }) {
   const tone = CATEGORY_STYLE[item.category] || {
     color: '#514B7D',
@@ -90,12 +134,10 @@ function ServiceCard({ item, onDetail }) {
     pillBg: '#EAE7F1',
     pillColor: '#514B7D',
   };
-  const wa = item.whatsapp ? String(item.whatsapp).replace(/\D/g, '') : '';
-  const contactUrl = item.phone
-    ? `tel:${item.phone}`
-    : wa
-    ? `https://wa.me/${wa}`
-    : null;
+  const tel = contactHref(item, 'tel');
+  const wa = contactHref(item, 'wa');
+  // One contact button; the channels live behind it so the card stays calm.
+  const [anchorEl, setAnchorEl] = useState(null);
 
   return (
     <Box
@@ -193,28 +235,55 @@ function ServiceCard({ item, onDetail }) {
           flexShrink: 0,
         }}
       >
-        <Button
-          component={contactUrl ? 'a' : 'button'}
-          href={contactUrl || undefined}
-          target={wa ? '_blank' : undefined}
-          rel={wa ? 'noopener noreferrer' : undefined}
-          variant="contained"
-          sx={{
-            height: 36,
-            borderRadius: '11px',
-            bgcolor: '#514B7D',
-            color: '#FFFFFF',
-            fontSize: 11,
-            fontWeight: 650,
-            px: 1.5,
-            textTransform: 'none',
-            boxShadow: 'none',
-            flex: { xs: 1, sm: 'none' },
-            '&:hover': { bgcolor: '#3F3A64', boxShadow: 'none' },
-          }}
-        >
-          Hubungi layanan
-        </Button>
+        {/* One action per channel, grouped under Hubungi so the card shows a
+            single button and the channel list appears only on click. */}
+        {tel || wa ? (
+          <>
+            <Button
+              onClick={(e) => setAnchorEl(e.currentTarget)}
+              variant="contained"
+              sx={contactBtnSx}
+            >
+              Hubungi
+            </Button>
+            <Menu
+              anchorEl={anchorEl}
+              open={Boolean(anchorEl)}
+              onClose={() => setAnchorEl(null)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+              slotProps={{ paper: { sx: { borderRadius: '11px', mt: 0.5, minWidth: 168 } } }}
+            >
+              {tel && (
+                <MenuItem component="a" href={tel} sx={{ fontSize: 13, gap: 1.2 }}>
+                  <Call size={16} variant="Linear" color="#514B7D" />
+                  Telepon
+                </MenuItem>
+              )}
+              {wa && (
+                <MenuItem
+                  component="a"
+                  href={wa}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{ fontSize: 13, gap: 1.2 }}
+                >
+                  <Whatsapp size={16} variant="Linear" color="#27765C" />
+                  WhatsApp
+                </MenuItem>
+              )}
+            </Menu>
+          </>
+        ) : (
+          <Button
+            component="button"
+            disabled
+            variant="contained"
+            sx={{ ...contactBtnSx, '&.Mui-disabled': { bgcolor: '#E5E3EA', color: '#85818C' } }}
+          >
+            Hubungi layanan
+          </Button>
+        )}
         <Button
           onClick={() => onDetail(item)}
           variant="outlined"
@@ -249,6 +318,11 @@ export default function DirektoriPage() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [sortBy, setSortBy] = useState('default');
   const [universityName, setUniversityName] = useState('');
+  // Same row the name comes from; the area-rawan view reuses it for the map
+  // centre instead of asking the campus list a second time.
+  const [myCampus, setMyCampus] = useState(null);
+  // Two views of the same campus: the contact list and where reports cluster.
+  const [view, setView] = useState('layanan');
 
   // The directory belongs to the signed-in campus: no session goes to login,
   // and the campus comes from the account, never from a picker of every campus.
@@ -277,7 +351,15 @@ export default function DirektoriPage() {
       .then((data) => {
         const list = Array.isArray(data) ? data : data?.data || [];
         const mine = list.find((u) => u.id === user.university_id);
-        if (alive && mine) setUniversityName(mine.name);
+        if (alive && mine) {
+          setUniversityName(mine.name);
+          setMyCampus({
+            latitude: mine.latitude == null ? null : Number(mine.latitude),
+            longitude: mine.longitude == null ? null : Number(mine.longitude),
+            radius: Number(mine.radius) || 700,
+            name: mine.name || '',
+          });
+        }
       })
       .catch(() => {});
     return () => {
@@ -432,10 +514,83 @@ export default function DirektoriPage() {
               Cari
             </Button>
           </Box>
+
+          {/* One directory, two readings: who to contact, and where reports cluster. */}
+          <Tabs
+            value={view}
+            onChange={(_, v) => setView(v)}
+            variant="scrollable"
+            scrollButtons={false}
+            sx={{
+              mt: '25px',
+              minHeight: 44,
+              bgcolor: '#FFFFFF',
+              borderRadius: '12px',
+              p: 0.5,
+              boxShadow: '0 8px 24px rgba(44, 41, 62, 0.06)',
+              '& .MuiTab-root': {
+                minHeight: 40,
+                py: 0,
+                px: 2,
+                fontSize: 12.5,
+                fontWeight: 650,
+                textTransform: 'none',
+                color: '#626477',
+                minWidth: 'auto',
+                borderRadius: '9px',
+                gap: 0.75,
+              },
+              '& .Mui-selected': { color: '#514B7D !important', bgcolor: '#F0EDF5' },
+              '& .MuiTabs-indicator': { display: 'none' },
+            }}
+          >
+            <Tab value="layanan" label="Layanan bantuan" />
+            <Tab
+              value="area"
+              icon={<Map1 size={15} variant="Linear" />}
+              iconPosition="start"
+              label="Area rawan"
+            />
+          </Tabs>
         </Container>
       </Box>
 
-      {/* CONTENT GRID (Figma Node 21:3831 / 3 Columns: 210px sidebar, ~730px center, 210px right) */}
+      {view === 'area' ? (
+        <Container maxWidth="lg" sx={{ pt: { xs: 4, md: '45px' }, pb: { xs: 8, md: '90px' } }}>
+          <Box sx={{ maxWidth: 980, mx: 'auto' }}>
+            <Typography
+              component="h2"
+              sx={{
+                fontFamily: 'var(--font-plus-jakarta), sans-serif',
+                fontSize: { xs: '1.3rem', md: '1.6rem' },
+                fontWeight: 650,
+                color: '#252538',
+                mb: 1,
+              }}
+            >
+              Area yang perlu diwaspadai
+            </Typography>
+            <Typography sx={{ fontSize: 13, color: '#626477', lineHeight: 1.6, mb: 3, maxWidth: 640 }}>
+              Titik di kampusmu dengan laporan terbanyak. Area dengan laporan terlalu sedikit
+              sengaja disamarkan supaya tidak ada individu yang bisa dikenali.
+              {universityName ? ` Data dari ${universityName}.` : ''}
+            </Typography>
+            {user?.university_id ? (
+              <AreaRawanPanel campus={myCampus} />
+            ) : (
+              <Box sx={{ p: 4, bgcolor: '#FFFFFF', border: '1px solid #E7E3EB', borderRadius: '14px' }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#252538', mb: 0.75 }}>
+                  Akunmu belum terhubung ke kampus
+                </Typography>
+                <Typography sx={{ fontSize: 13, color: '#626477', lineHeight: 1.6 }}>
+                  Peta area rawan butuh afiliasi kampus. Lengkapi profil kampusmu dulu, lalu buka
+                  tab ini lagi.
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        </Container>
+      ) : (
       <Container maxWidth="lg" sx={{ pt: { xs: 4, md: '45px' }, pb: { xs: 8, md: '90px' } }}>
         <Grid container spacing={{ xs: 4, md: 3 }}>
           {/* LEFT SIDEBAR: FILTER (Figma Node 21:3629 / width: 210px) */}
@@ -679,6 +834,7 @@ export default function DirektoriPage() {
           </Grid>
         </Grid>
       </Container>
+      )}
 
       {/* DETAIL MODAL */}
       <Dialog
@@ -772,30 +928,26 @@ export default function DirektoriPage() {
               >
                 Tutup
               </Button>
-              {(selectedItem.phone || selectedItem.whatsapp) && (
+              {contactHref(selectedItem, 'tel') && (
                 <Button
                   component="a"
-                  href={
-                    selectedItem.phone
-                      ? `tel:${selectedItem.phone}`
-                      : `https://wa.me/${String(selectedItem.whatsapp).replace(/\D/g, '')}`
-                  }
-                  target={selectedItem.whatsapp ? '_blank' : undefined}
-                  rel={selectedItem.whatsapp ? 'noopener noreferrer' : undefined}
+                  href={contactHref(selectedItem, 'tel')}
                   variant="contained"
-                  sx={{
-                    bgcolor: '#514B7D',
-                    color: '#fff',
-                    borderRadius: '9px',
-                    textTransform: 'none',
-                    fontSize: 13,
-                    fontWeight: 650,
-                    px: 2.5,
-                    boxShadow: 'none',
-                    '&:hover': { bgcolor: '#3F3A64', boxShadow: 'none' },
-                  }}
+                  sx={dialogContactSx}
                 >
-                  Hubungi Sekarang
+                  Telepon
+                </Button>
+              )}
+              {contactHref(selectedItem, 'wa') && (
+                <Button
+                  component="a"
+                  href={contactHref(selectedItem, 'wa')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="contained"
+                  sx={dialogContactSx}
+                >
+                  WhatsApp
                 </Button>
               )}
             </DialogActions>

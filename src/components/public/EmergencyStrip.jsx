@@ -48,12 +48,24 @@ export default function EmergencyStrip() {
               <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{item.city_or_unit || item.service_hour}</Typography>
             </Box>
             {item.phone && (
-              <Button size="small" href={`tel:${item.phone}`} startIcon={<Call size={14} variant="Linear" />} sx={{ fontSize: 12 }}>
+              <Button
+                size="small"
+                href={`tel:${String(item.phone).replace(/[^\d+]/g, '')}`}
+                startIcon={<Call size={14} variant="Linear" />}
+                sx={{ fontSize: 12 }}
+              >
                 Telepon
               </Button>
             )}
             {!item.phone && item.whatsapp && (
-              <Button size="small" href={`https://wa.me/${String(item.whatsapp).replace(/\D/g, '')}`} startIcon={<Whatsapp size={14} variant="Linear" />} sx={{ fontSize: 12 }}>
+              <Button
+                size="small"
+                href={`https://wa.me/${String(item.whatsapp).replace(/\D/g, '').replace(/^0/, '62')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                startIcon={<Whatsapp size={14} variant="Linear" />}
+                sx={{ fontSize: 12 }}
+              >
                 WhatsApp
               </Button>
             )}
