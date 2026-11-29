@@ -13,7 +13,7 @@ import KasusTabShell from '@/components/dashboard/KasusTabShell';
 import { useKasusReport } from '@/hooks/useKasusReport';
 import { formatDate, satgasService } from '@/services/services';
 import { withToast } from '@/services/toastAction';
-import { C, SurfaceCard, inputSx, secondaryBtnSx, primaryBtnSx } from '@/components/dashboard/PortalUI';
+import { C, SurfaceCard, inputSx, secondaryBtnSx, primaryBtnSx } from '@/components/dashboard/ShellUI';
 
 export default function KasusCatatanPage() {
   const params = useParams();

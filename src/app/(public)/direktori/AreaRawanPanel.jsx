@@ -5,8 +5,6 @@ import HeatmapPanel from '@/components/dashboard/HeatmapPanel';
 import { publicService, reportService, satgasService, campusAdminService } from '@/services/services';
 import { useAuth } from '@/context/AuthContext';
 
-// Each role reads its own heatmap route; the campus point and the location list
-// come from the public campus list, so neither needs a role-specific endpoint.
 const HEATMAP_BY_ROLE = {
   satgas: satgasService,
   admin: campusAdminService,
@@ -30,7 +28,6 @@ export default function DirektoriAreaRawan({ campus = null }) {
     };
   }, [universityId]);
 
-  // No affiliation means no campus to draw; the page shows its own explanation.
   if (!universityId) return null;
 
   return (

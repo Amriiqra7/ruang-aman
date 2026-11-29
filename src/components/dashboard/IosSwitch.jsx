@@ -1,11 +1,8 @@
 'use client';
 
 import Switch from '@mui/material/Switch';
-import { C } from './PortalUI';
+import { C } from './ShellUI';
 
-// iOS-style switch used everywhere in the portals: pill track, round thumb,
-// off state is a grey track with a white thumb. One component so every toggle
-// — portal and public — looks identical.
 export default function IosSwitch({ checked, onChange, color = C.plum, ...rest }) {
   return (
     <Switch

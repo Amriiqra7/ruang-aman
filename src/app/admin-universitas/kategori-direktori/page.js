@@ -1,13 +1,10 @@
 'use client';
 
 import CategoryManager from '@/components/dashboard/CategoryManager';
-import { PageHeader } from '@/components/dashboard/PortalUI';
+import { PageHeader } from '@/components/dashboard/ShellUI';
 import { useAuth } from '@/context/AuthContext';
 import { campusAdminService } from '@/services/services';
 
-// Only the campus's own categories: the endpoint also returns Super Admin's
-// global rows, which are useless here (they are not editable and this role
-// cannot repurpose them).
 export default function CampusKategoriDirektoriPage() {
   const { user } = useAuth();
   const universityId = user?.university_id || '';

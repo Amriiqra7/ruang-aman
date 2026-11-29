@@ -28,7 +28,6 @@ function buildUrl(path) {
   return `${baseUrl}${cleanPath}`;
 }
 
-// In-flight request deduplication map to prevent multiple identical requests during mount cycles
 const inFlightGetRequests = new Map();
 
 async function executeRequest(fullUrl, { method = 'GET', body, headers = {}, ...rest } = {}) {
@@ -49,19 +48,13 @@ async function executeRequest(fullUrl, { method = 'GET', body, headers = {}, ...
   if (type.includes('application/json')) data = await res.json();
   else {
     const text = await res.text();
-    // A missing route answers with an HTML error page — never surface that as a message.
     const clean = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     data = { message: type.includes('text/html') || !clean ? '' : clean };
   }
 
-  // Some endpoints answer 200 with `{success:false, message}` — a refused
-  // action is still a failure, and callers must not report it as a success.
   const refused = data && data.success === false;
 
   if (!res.ok || refused) {
-    // Only an authenticated request losing its session counts as expiry. Public
-    // endpoints (e.g. /reports/track with a wrong PIN) also answer 401, and
-    // those must surface as a normal error instead of a logout + redirect.
     if (res.status === 401 && token) {
       setToken(null);
       if (typeof window !== 'undefined') {
@@ -88,7 +81,6 @@ export async function api(path, { method = 'GET', body, headers = {}, ...rest } 
   const normalizedMethod = (method || 'GET').toUpperCase();
   const fullUrl = buildUrl(path);
 
-  // Deduplicate GET requests: if identical request is in-flight or called within 400ms, return the same promise
   if (normalizedMethod === 'GET') {
     const token = getToken();
     const cacheKey = `${fullUrl}::${token || ''}`;
@@ -99,7 +91,6 @@ export async function api(path, { method = 'GET', body, headers = {}, ...rest } 
 
     const promise = executeRequest(fullUrl, { method: normalizedMethod, body, headers, ...rest })
       .finally(() => {
-        // Keep in cache briefly to absorb React double-mount / concurrent effects
         setTimeout(() => {
           inFlightGetRequests.delete(cacheKey);
         }, 400);

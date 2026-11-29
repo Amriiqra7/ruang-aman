@@ -15,17 +15,12 @@ body {
   box-sizing: border-box;
 }
 
-/* Icons are inline SVGs; left on the text baseline they sit a few pixels high
-   inside a centred block. `display: block` gives them their own box, which
-   `textAlign: center` and `mx: auto` then centre exactly. MUI's own SvgIcon is
-   excluded: it already manages its own box inside buttons. */
+
 svg[fill="none"]:not(.MuiSvgIcon-root) {
   display: block;
 }
 
-/* Iconsax uses `defaultProps.color`, which React 19 ignores for function
-   components. Paths then carry no stroke/fill and the icon disappears.
-   Fall back to the inherited text color. */
+
 svg[fill="none"] path[stroke-width]:not([stroke]) {
   stroke: currentColor;
 }
@@ -34,23 +29,25 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   fill: currentColor;
 }
 
-/* Leaflet sits under MUI popovers without these fixes. */
+
 .leaflet-container {
   font-family: inherit;
   z-index: 0;
 }
 
-/* ---------- Public surface motion ---------- */
-/* Layout is deliberately untouched: these rules only add transition and press
-   feedback, so spacing, sizes and colours stay exactly as designed. */
+
+
 
 :root {
-  /* Custom curves; CSS's built-in ease-out is too weak to read as intentional. */
   --ra-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ra-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* A press should be felt, not seen: 0.97 is enough to confirm the tap. */
+
+::view-transition-new(.ra-fade-in) {
+  animation: 220ms var(--ra-ease-out) both ra-fade;
+}
+
 .ra-pressable {
   transition: transform 140ms var(--ra-ease-out), box-shadow 200ms var(--ra-ease-out);
 }
@@ -58,8 +55,7 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   transform: scale(0.97);
 }
 
-/* Hover lift for cards. Gated to devices with a real pointer: on touch, :hover
-   fires on tap and the card would jump under the finger. */
+
 @media (hover: hover) and (pointer: fine) {
   .ra-lift {
     transition: transform 220ms var(--ra-ease-out), box-shadow 220ms var(--ra-ease-out);
@@ -69,7 +65,7 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   }
 }
 
-/* Links underline as a growing line instead of a jarring style swap. */
+
 .ra-underline {
   text-decoration: none;
   background-image: linear-gradient(currentColor, currentColor);
@@ -83,7 +79,7 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   background-size: 100% 1px;
 }
 
-/* Respect the system setting: keep the colour/opacity cues, drop the movement. */
+
 @media (prefers-reduced-motion: reduce) {
   .ra-pressable,
   .ra-lift,
@@ -96,11 +92,7 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   }
 }
 
-/* ---------- Route transitions (Next.js App Router + React ViewTransition) ----------
-   Forward navigation slides new content in from the right, back navigation from
-   the left. Direction encodes depth, so the user can tell whether they moved
-   deeper or returned. Untyped transitions (refresh, Suspense, browser back)
-   stay unanimated via default="none" on the wrapper. */
+
 
 ::view-transition-old(.ra-nav-forward) {
   --slide-offset: -60px;
@@ -127,7 +119,7 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
     400ms ease-in-out both ra-slide;
 }
 
-/* Blur bridges the gap between two overlapping states during a crossfade. */
+
 @keyframes ra-fade {
   from {
     filter: blur(3px);
@@ -147,12 +139,13 @@ svg[fill="none"] path:not([stroke]):not([fill]):not([stroke-width]) {
   }
 }
 
-/* Reduced motion keeps the crossfade and drops the travel. */
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(.ra-nav-forward),
   ::view-transition-new(.ra-nav-forward),
   ::view-transition-old(.ra-nav-back),
-  ::view-transition-new(.ra-nav-back) {
+  ::view-transition-new(.ra-nav-back),
+  ::view-transition-new(.ra-fade-in) {
     animation: 200ms ease both ra-fade;
   }
 }

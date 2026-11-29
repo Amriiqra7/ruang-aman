@@ -21,7 +21,6 @@ export function AuthProvider({ children }) {
         window.sessionStorage.removeItem('ra_user');
       }
     } catch {
-      // Ignore sessionStorage parsing errors
     } finally {
       setReady(true);
     }

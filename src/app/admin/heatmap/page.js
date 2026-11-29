@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography';
 import HeatmapPanel from '@/components/dashboard/HeatmapPanel';
 import UniversityPickerPanel from '@/components/dashboard/UniversityPickerPanel';
 import UniversitySelect from '@/components/dashboard/UniversitySelect';
-import { C, PageHeader } from '@/components/dashboard/PortalUI';
+import { C, PageHeader } from '@/components/dashboard/ShellUI';
 import { superAdminService, publicService, listRows } from '@/services/services';
 import { useCampusPoint } from '@/hooks/useCampusPoint';
 import { useUniversityFilter } from '@/hooks/useUniversityFilter';
@@ -15,7 +15,6 @@ import { useUniversityFilter } from '@/hooks/useUniversityFilter';
 export default function SuperAdminHeatmapPage() {
   const [universities, setUniversities] = useState([]);
   const [universityFilter, setUniversityFilter] = useUniversityFilter('heatmap');
-  // Picked campus → its point from the same public list every role uses.
   const campus = useCampusPoint(universityFilter);
   const [locations, setLocations] = useState(null);
 
@@ -57,8 +56,6 @@ export default function SuperAdminHeatmapPage() {
         />
       ) : (
         <>
-          {/* Switch campus without leaving the map; the choice survives a reload
-              through the same remembered filter as the other Super Admin lists. */}
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             spacing={1.25}

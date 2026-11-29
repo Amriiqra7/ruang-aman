@@ -27,7 +27,7 @@ import {
   priorityTone,
   secondaryBtnSx,
   statusTone,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 import KasusSections from '@/components/dashboard/KasusSections';
 
 const STATUSES = ['Diterima', 'Ditinjau', 'Dalam Pendampingan', 'Selesai'];

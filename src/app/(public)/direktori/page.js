@@ -27,10 +27,10 @@ import { SearchNormal1, ArrowDown2, CloseCircle, ShieldSecurity, Map1 } from 'ic
 import { useAuth } from '@/context/AuthContext';
 import { publicService, universityService } from '@/services/services';
 import AreaRawanPanel from './AreaRawanPanel';
+import Reveal from '@/components/common/Reveal';
 import { scheduleText } from '@/lib/directoryHours';
 import { DEMO_DIRECTORY, withFallback } from '@/services/demoData';
 
-// Categories come from the API; these only seed the filter when it is empty.
 const FALLBACK_CATEGORIES = ['Konseling', 'Pendampingan Hukum', 'Satgas Kampus', 'Bantuan Psikologis'];
 
 const CATEGORY_STYLE = {
@@ -41,7 +41,6 @@ const CATEGORY_STYLE = {
   'Hotline Darurat': { color: '#9A650E', bg: '#FBF1E2', pillBg: '#FBF1E2', pillColor: '#9A650E' },
   'Layanan Medis': { color: '#466B9D', bg: '#EAF0F8', pillBg: '#EAF0F8', pillColor: '#466B9D' },
   'Lembaga Bantuan': { color: '#57586A', bg: '#F2F1F5', pillBg: '#F2F1F5', pillColor: '#57586A' },
-  // Values the admin form writes (backend contract).
   'Satgas PPKS': { color: '#514B7D', bg: '#EDEAF7', pillBg: '#EDEAF7', pillColor: '#514B7D' },
   'Konselor & Psikolog': { color: '#27765C', bg: '#E2EFE8', pillBg: '#E2EFE8', pillColor: '#27765C' },
   'Bantuan Hukum (LBH)': { color: '#875C4D', bg: '#F8E7E2', pillBg: '#F8E7E2', pillColor: '#875C4D' },
@@ -116,8 +115,6 @@ const dialogContactSx = {
   '&:hover': { bgcolor: '#3F3A64', boxShadow: 'none' },
 };
 
-// Every contact value is normalised at the point it becomes a link, so
-// "0811…" dials and "0811…" opens wa.me/62811… — never a dead href.
 function contactHref(item, kind) {
   if (kind === 'tel') {
     const tel = item.phone ? String(item.phone).replace(/[^\d+]/g, '') : '';
@@ -136,7 +133,6 @@ function ServiceCard({ item, onDetail }) {
   };
   const tel = contactHref(item, 'tel');
   const wa = contactHref(item, 'wa');
-  // One contact button; the channels live behind it so the card stays calm.
   const [anchorEl, setAnchorEl] = useState(null);
 
   return (
@@ -154,7 +150,6 @@ function ServiceCard({ item, onDetail }) {
       }}
     >
       <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
-        {/* Category Icon Box (Figma: 50x50, r:13) */}
         <Box
           sx={{
             width: 50,
@@ -169,9 +164,7 @@ function ServiceCard({ item, onDetail }) {
           <HeartHandshakeIcon color={tone.color} size={22} />
         </Box>
 
-        {/* Info */}
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          {/* Category Chip (Figma: Pill r:100, px: 9, py: 5, fontSize: 9) */}
           <Chip
             icon={<ShieldSecurity size={11} variant="Linear" />}
             label={item.category}
@@ -188,7 +181,6 @@ function ServiceCard({ item, onDetail }) {
             }}
           />
 
-          {/* Service Name (Figma: 15px, Plus Jakarta Sans) */}
           <Typography
             sx={{
               fontSize: 16,
@@ -202,7 +194,6 @@ function ServiceCard({ item, onDetail }) {
             {item.name}
           </Typography>
 
-          {/* Meta rows */}
           <Stack spacing={0.35}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Typography sx={{ fontSize: '11px', color: '#85818C', minWidth: 92 }}>
@@ -224,7 +215,6 @@ function ServiceCard({ item, onDetail }) {
         </Box>
       </Stack>
 
-      {/* Action buttons (Figma: width 98px buttons) */}
       <Stack
         direction={{ xs: 'row', sm: 'column' }}
         spacing={1}
@@ -235,8 +225,6 @@ function ServiceCard({ item, onDetail }) {
           flexShrink: 0,
         }}
       >
-        {/* One action per channel, grouped under Hubungi so the card shows a
-            single button and the channel list appears only on click. */}
         {tel || wa ? (
           <>
             <Button
@@ -318,14 +306,9 @@ export default function DirektoriPage() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [sortBy, setSortBy] = useState('default');
   const [universityName, setUniversityName] = useState('');
-  // Same row the name comes from; the area-rawan view reuses it for the map
-  // centre instead of asking the campus list a second time.
   const [myCampus, setMyCampus] = useState(null);
-  // Two views of the same campus: the contact list and where reports cluster.
   const [view, setView] = useState('layanan');
 
-  // The directory belongs to the signed-in campus: no session goes to login,
-  // and the campus comes from the account, never from a picker of every campus.
   useEffect(() => {
     if (ready && !user) router.replace('/login');
   }, [ready, user, router]);
@@ -342,7 +325,6 @@ export default function DirektoriPage() {
     };
   }, [ready, user]);
 
-  // Campus name is display-only; the list above is already scoped by the API.
   useEffect(() => {
     if (!user?.university_id) return;
     let alive = true;
@@ -405,7 +387,6 @@ export default function DirektoriPage() {
 
   return (
     <Box sx={{ width: '100%', bgcolor: '#FFFFFF', minHeight: '100vh' }}>
-      {/* SECTION HERO (Figma Node 21:3604 / bg: #F0EDF5 / height: 350px / py: 70px) */}
       <Box
         sx={{
           bgcolor: '#F0EDF5',
@@ -455,7 +436,6 @@ export default function DirektoriPage() {
             kampusmu{universityName ? `, ${universityName}` : ''}.
           </Typography>
 
-          {/* Search Box (Figma Node 21:3614 / max-width: 650px / height: 55px) */}
           <Box
             component="form"
             onSubmit={(e) => e.preventDefault()}
@@ -515,7 +495,6 @@ export default function DirektoriPage() {
             </Button>
           </Box>
 
-          {/* One directory, two readings: who to contact, and where reports cluster. */}
           <Tabs
             value={view}
             onChange={(_, v) => setView(v)}
@@ -593,7 +572,6 @@ export default function DirektoriPage() {
       ) : (
       <Container maxWidth="lg" sx={{ pt: { xs: 4, md: '45px' }, pb: { xs: 8, md: '90px' } }}>
         <Grid container spacing={{ xs: 4, md: 3 }}>
-          {/* LEFT SIDEBAR: FILTER (Figma Node 21:3629 / width: 210px) */}
           <Grid size={{ xs: 12, md: 2.5 }}>
             <Box sx={{ position: { md: 'sticky' }, top: 100 }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
@@ -616,7 +594,6 @@ export default function DirektoriPage() {
                 )}
               </Stack>
 
-              {/* Wilayah Dropdown */}
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mb: 0.8 }}>
                 Wilayah
               </Typography>
@@ -650,7 +627,6 @@ export default function DirektoriPage() {
                 ))}
               </Select>
 
-              {/* Jenis Layanan Checkboxes */}
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#626477', mt: 2.5, mb: 1 }}>
                 Jenis Layanan
               </Typography>
@@ -684,9 +660,7 @@ export default function DirektoriPage() {
             </Box>
           </Grid>
 
-          {/* CENTER: SERVICE LIST (Figma Node 21:3681 / width: 730px) */}
           <Grid size={{ xs: 12, md: 6.8 }}>
-            {/* Top Bar: Count & Sort */}
             <Stack
               direction="row"
               sx={{
@@ -715,7 +689,6 @@ export default function DirektoriPage() {
               </Button>
             </Stack>
 
-            {/* Disclaimer Demonstration Banner (Figma Node 21:3699) */}
             <Box
               sx={{
                 bgcolor: '#EDF2F8',
@@ -735,7 +708,6 @@ export default function DirektoriPage() {
               </Typography>
             </Box>
 
-            {/* Card List */}
             <Stack spacing={2}>
               {!items &&
                 [0, 1, 2, 3].map((i) => (
@@ -779,13 +751,14 @@ export default function DirektoriPage() {
                 </Box>
               )}
 
-              {filtered.map((item) => (
-                <ServiceCard key={item.id ?? item.name} item={item} onDetail={setSelectedItem} />
+              {filtered.map((item, idx) => (
+                <Reveal key={item.id ?? item.name} delay={Math.min(idx, 6) * 50}>
+                  <ServiceCard item={item} onDetail={setSelectedItem} />
+                </Reveal>
               ))}
             </Stack>
           </Grid>
 
-          {/* RIGHT SIDEBAR: EMERGENCY CALLOUT (Figma Node 21:3818 / width: 210px) */}
           <Grid size={{ xs: 12, md: 2.7 }}>
             <Box
               sx={{
@@ -836,7 +809,6 @@ export default function DirektoriPage() {
       </Container>
       )}
 
-      {/* DETAIL MODAL */}
       <Dialog
         open={Boolean(selectedItem)}
         onClose={() => setSelectedItem(null)}

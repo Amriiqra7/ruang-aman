@@ -43,7 +43,7 @@ import {
   secondaryBtnSx,
   tableBodyCellSx,
   tableHeadCellSx,
-} from "@/components/dashboard/PortalUI";
+} from "@/components/dashboard/ShellUI";
 
 const ROLE_LABEL = {
   pelapor: "Pelapor",
@@ -77,8 +77,6 @@ export default function PenggunaPage() {
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // The row already carries most fields; the detail call is authoritative and
-  // also returns users the list may not have scrolled to.
   const openDetail = async (u) => {
     setDetail(u);
     setDetailLoading(true);
@@ -87,7 +85,6 @@ export default function PenggunaPage() {
       const full = res?.data || res;
       if (full && full.id) setDetail({ ...u, ...full });
     } catch {
-      // keep the row data; the dialog is still readable
     } finally {
       setDetailLoading(false);
     }
@@ -123,8 +120,6 @@ export default function PenggunaPage() {
     load();
   }, [universityFilter, page]);
 
-  // Changing the campus or the role filter restarts at the first page; a later
-  // page can otherwise land past the end of the new result set.
   useEffect(() => {
     setPage(1);
   }, [universityFilter, roleFilter]);
@@ -136,8 +131,6 @@ export default function PenggunaPage() {
     const target = pendingToggle;
     const wasActive = isActive(target);
     setPendingToggle(null);
-    // A 409 carries the rule itself (min. 1 / max. 2 active admins), so the
-    // server's sentence is what the admin needs to read.
     const { ok, error: err } = await withToast(
       superAdminService.toggleUser(target.id || target.user_id),
       {
@@ -153,8 +146,6 @@ export default function PenggunaPage() {
     if (err?.status === 409) setError(err.message);
   };
 
-  // Rows are one server page; the role and text filters narrow that page.
-  // Counting or paging over every match would need a server-side filter param.
   const filteredUsers = useMemo(() => {
     if (!users) return null;
     return users.filter((u) => {
@@ -175,8 +166,6 @@ export default function PenggunaPage() {
 
   return (
     <Box>
-      {/* Nothing loads until a campus is chosen: the page then shows one
-          centred selector instead of an empty toolbar and table. */}
       {!universityFilter ? (
         <UniversityPickerPanel
           value={universityFilter}
@@ -210,13 +199,12 @@ export default function PenggunaPage() {
 
       <SurfaceCard noPadding>
         <Stack
-          direction={{ xs: "column", sm: "row" }}
+          direction="row"
           spacing={1.25}
-          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}` }}
+          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}`, overflowX: "auto", minWidth: 0 }}
         >
           <TextField
             size="small"
-            fullWidth
             placeholder="Cari nama, username, atau email"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -229,7 +217,7 @@ export default function PenggunaPage() {
                 ),
               },
             }}
-            sx={inputSx}
+            sx={{ ...inputSx, flex: "1 1 220px", minWidth: 220 }}
           />
           <FilterSelect
             value={roleFilter}
@@ -279,7 +267,7 @@ export default function PenggunaPage() {
                   <TableCell
                     sx={{
                       ...tableHeadCellSx,
-                      display: { xs: "none", sm: "table-cell" },
+                      display: "table-cell",
                     }}
                   >
                     Peran
@@ -287,7 +275,7 @@ export default function PenggunaPage() {
                   <TableCell
                     sx={{
                       ...tableHeadCellSx,
-                      display: { xs: "none", sm: "table-cell" },
+                      display: "table-cell",
                     }}
                   >
                     Status akun
@@ -295,7 +283,7 @@ export default function PenggunaPage() {
                   <TableCell
                     sx={{
                       ...tableHeadCellSx,
-                      display: { xs: "none", md: "table-cell" },
+                      display: "table-cell",
                     }}
                   >
                     Terdaftar
@@ -355,24 +343,13 @@ export default function PenggunaPage() {
                             >
                               {u.email || `@${u.username}`}
                             </Typography>
-                            <Box
-                              sx={{
-                                mt: 0.5,
-                                display: { xs: "block", sm: "none" },
-                              }}
-                            >
-                              <StatusDotBadge
-                                label={ROLE_LABEL[u.role] || u.role}
-                                tone={ROLE_TONE[u.role] || "neutral"}
-                              />
-                            </Box>
                           </Box>
                         </Stack>
                       </TableCell>
                       <TableCell
                         sx={{
                           ...tableBodyCellSx,
-                          display: { xs: "none", sm: "table-cell" },
+                          display: "table-cell",
                         }}
                       >
                         <StatusDotBadge
@@ -383,7 +360,7 @@ export default function PenggunaPage() {
                       <TableCell
                         sx={{
                           ...tableBodyCellSx,
-                          display: { xs: "none", sm: "table-cell" },
+                          display: "table-cell",
                         }}
                       >
                         <StatusDotBadge
@@ -396,7 +373,7 @@ export default function PenggunaPage() {
                           ...tableBodyCellSx,
                           color: C.muted,
                           whiteSpace: "nowrap",
-                          display: { xs: "none", md: "table-cell" },
+                          display: "table-cell",
                         }}
                       >
                         {u.created_at ? formatDate(u.created_at) : "—"}

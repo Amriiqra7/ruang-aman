@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { satgasService } from '@/services/services';
 
-// One case record, shared by the detail page and every sub-page. Each page
-// fetches it itself so a tab can be opened directly from a link.
 export function useKasusReport(caseCode) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');

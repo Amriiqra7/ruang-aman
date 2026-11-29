@@ -28,10 +28,8 @@ import {
   SurfaceCard,
   inputSx,
   secondaryBtnSx,
-} from "@/components/dashboard/PortalUI";
+} from "@/components/dashboard/ShellUI";
 
-// Retry is possible only when the email never arrived: `sent` hides the action
-// (the endpoint refuses a resend anyway) and `pending` has nothing to resend.
 const canResend = (row) =>
   row?.status !== 'pending' &&
   ['not_sent', 'failed'].includes(String(row?.notification_status || ''));
@@ -99,7 +97,6 @@ export default function AdminPengajuanPage() {
 
   return (
     <Box>
-      
 
       {error && (
         <Alert

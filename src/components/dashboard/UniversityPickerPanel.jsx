@@ -5,11 +5,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Buildings2, InfoCircle } from 'iconsax-react';
 import UniversitySelect from './UniversitySelect';
-import { C } from './PortalUI';
+import { C } from './ShellUI';
 
-// The "pick a campus first" state. It replaces the whole page body for Super
-// Admin lists whose data is campus-scoped, so nothing else is reachable until
-// a campus is chosen — and the empty state still explains itself.
 export default function UniversityPickerPanel({
   value,
   onChange,

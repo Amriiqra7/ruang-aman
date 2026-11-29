@@ -23,7 +23,7 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const EMPTY = {
   category: '',
@@ -41,8 +41,6 @@ const CATEGORIES = [
   'Mengenali Kekerasan Seksual',
 ];
 
-// Shared by /admin/artikel/new and /admin/artikel/[id]/edit. The route carries
-// the mode instead of a drawer, so the form is linkable and reload-safe.
 export default function ArticleForm({ articleId }) {
   const router = useRouter();
   const isEdit = Boolean(articleId);
@@ -50,7 +48,6 @@ export default function ArticleForm({ articleId }) {
   const [categories, setCategories] = useState(CATEGORIES);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Optional cover; PUT without it keeps the stored thumbnail.
   const [thumbnail, setThumbnail] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState('');
   const [thumbnailError, setThumbnailError] = useState('');
@@ -75,7 +72,6 @@ export default function ArticleForm({ articleId }) {
       });
   }, [articleId, isEdit]);
 
-  // Registered categories come from the API; the server refuses any other name.
   useEffect(() => {
     superAdminService
       .articleCategories()
@@ -90,7 +86,6 @@ export default function ArticleForm({ articleId }) {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  // Cover is optional and capped at 5 MB, matching the backend.
   const pickThumbnail = (fileList) => {
     const file = fileList?.[0];
     if (!file) return;
@@ -145,8 +140,6 @@ export default function ArticleForm({ articleId }) {
       <SurfaceCard>
         <Box component="form" onSubmit={save}>
           <Stack spacing={2.25}>
-            {/* Cover first: it is the visual anchor of the article, so it is
-                chosen before the text fields that describe it. */}
             <LabeledField
               label="Thumbnail"
               hint={

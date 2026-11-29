@@ -2,11 +2,8 @@
 
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
-import { inputSx } from './PortalUI';
+import { inputSx } from './ShellUI';
 
-// Campus picker used wherever a Super Admin has to choose one campus. An
-// Autocomplete, not a Select: a long campus list is faster to filter by typing
-// than to scroll, and it matches the region pickers in the forms.
 export default function UniversitySelect({
   value,
   onChange,

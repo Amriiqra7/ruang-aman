@@ -6,8 +6,6 @@ import L from 'leaflet';
 import { MapContainer, TileLayer, Circle, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// Leaflet's default marker icons point at relative image paths that 404 under
-// the Next bundler, so the marker uses a divIcon.
 function buildIcon() {
   return L.divIcon({
     className: '',
@@ -47,10 +45,6 @@ const distanceMeters = (aLat, aLng, bLat, bLng) => {
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 
-// Recentres when the campus area, the picked point, or a caller-supplied
-// `focus` (a region centre chosen in a dropdown) changes.
-// Number('') is 0, which is finite — an untouched form would jump to 0,0
-// (open ocean). Treat empty as unset everywhere.
 const isSet = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
 
 function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12, fitToPoint = true }) {
@@ -77,17 +71,12 @@ function FitToArea({ campusArea, latitude, longitude, focus, focusZoom = 12, fit
       return;
     }
 
-    // `fitToPoint` is off while a row is being edited: the camera must not
-    // chase the form pin every time a field changes, which read as the map
-    // resetting on every add/edit click.
     if (fitToPoint && isSet(latitude) && isSet(longitude)) {
       map.setView([Number(latitude), Number(longitude)], 16, { animate: false });
       return;
     }
     if (!fitToPoint) return;
 
-    // No pin yet: a region pick only moves the view, never the pin. A region
-    // with bounds frames the whole area instead of a guessed centre point.
     if (focus?.bounds) {
       map.fitBounds(focus.bounds, { animate: true });
       return;
@@ -114,8 +103,6 @@ function ResizeHandler() {
   return null;
 }
 
-// Coordinates come from a map click, so the read-only inputs can never
-// disagree with the pin. Pass `onPick` for a picker, omit it for a viewer.
 export default function MapPickerClient({
   latitude,
   longitude,

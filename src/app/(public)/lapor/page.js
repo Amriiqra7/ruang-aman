@@ -57,12 +57,10 @@ export default function LaporPage() {
   const router = useRouter();
   const { user, ready } = useAuth();
 
-  // Mode: null (selection screen), 'anonim', 'identitas'
   const [reportMode, setReportMode] = useState(null);
   const [selectedMode, setSelectedMode] = useState('anonim');
   const [currentStep, setCurrentStep] = useState(1);
 
-  // Form state
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -71,9 +69,9 @@ export default function LaporPage() {
     location: '',
     timeNotSure: false,
     story: '',
-    witness: '', // 'ya', 'tidak', 'belum_yakin'
-    threat: '',  // 'ya', 'tidak', 'belum_yakin'
-    repeated: '',// 'ya', 'tidak', 'belum_yakin'
+    witness: '',
+    threat: '',
+    repeated: '',
     additionalNotes: '',
     university_id: '',
     location_id: '',
@@ -84,17 +82,12 @@ export default function LaporPage() {
 
   const [files, setFiles] = useState([]);
   const [universities, setUniversities] = useState([]);
-  // Master list from the server; the constant is the offline seed so the form
-  // still works when the API is unreachable.
   const [categories, setCategories] = useState(CATEGORIES);
   const [locations, setLocations] = useState([]);
   const [reporterType, setReporterType] = useState('korban');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
-  // A signed-in reporter skips the mode picker: their identity is already on
-  // file, so the form opens straight in identified mode. Anonymous reporting
-  // would only repeat what the account already proves.
   useEffect(() => {
     if (!ready || !user) return;
     setReportMode('identitas');
@@ -114,7 +107,6 @@ export default function LaporPage() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Only universities approved by Super Admin appear here.
   useEffect(() => {
     universityService
       .list()
@@ -122,7 +114,6 @@ export default function LaporPage() {
       .catch(() => setUniversities([]));
   }, []);
 
-  // Category names are maintained centrally by Super Admin.
   useEffect(() => {
     let alive = true;
     publicService
@@ -137,8 +128,6 @@ export default function LaporPage() {
     };
   }, []);
 
-  // Incident points belong to the chosen campus; reload when it changes and
-  // drop a selection that no longer matches.
   const effectiveUniversity = user?.university_id || formData.university_id;
 
   useEffect(() => {
@@ -186,7 +175,6 @@ export default function LaporPage() {
       setError('Harap setujui persetujuan pengiriman laporan.');
       return;
     }
-    // The location is mandatory now; a report must point at a real campus spot.
     if (!user?.university_id && !formData.university_id) {
       setError('Pilih universitas tempat kejadian sebelum mengirim laporan.');
       return;
@@ -231,8 +219,6 @@ export default function LaporPage() {
       });
       if (!ok) return;
       const resData = res?.data || res;
-      // The receipt lives on its own route so a new report never inherits the
-      // finished one's state — the "stuck on success" bug came from that.
       router.push(
         `/lapor/berhasil?kode=${encodeURIComponent(resData.case_code || 'RA-2508-K7M2')}&pin=${encodeURIComponent(resData.pin || '8274 1936')}`
       );
@@ -241,12 +227,7 @@ export default function LaporPage() {
     }
   };
 
-  // ==========================================
-  // 2. SCREEN 0: MODE SELECTION (Figma Node 20:140)
-  // ==========================================
   if (!reportMode) {
-    // The session is read on the client; rendering the picker before that
-    // would flash it for a signed-in reporter who skips straight to the form.
     if (!ready) {
       return (
         <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC' }}>
@@ -259,7 +240,6 @@ export default function LaporPage() {
         <QuietHeader subtitle="Pelaporan" clean />
 
         <Container maxWidth="md" sx={{ py: { xs: 4, md: 5.5 }, flex: 1 }}>
-          {/* Top Back Link */}
           <Box sx={{ mb: 3 }}>
             <Button
               component={Link}
@@ -279,7 +259,6 @@ export default function LaporPage() {
             </Button>
           </Box>
 
-          {/* Center Title Section */}
           <Box sx={{ textAlign: 'center', maxWidth: 650, mx: 'auto', mb: 5 }}>
             <Typography
               sx={{
@@ -313,9 +292,7 @@ export default function LaporPage() {
             </Typography>
           </Box>
 
-          {/* 2 Selectable Cards */}
           <Grid container spacing={3} sx={{ mb: 3.5 }}>
-            {/* Card A: Lapor Anonim */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
                 elevation={0}
@@ -336,7 +313,6 @@ export default function LaporPage() {
                   },
                 }}
               >
-                {/* Header row: Icon & Badge */}
                 <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
                   <Box
                     sx={{
@@ -349,7 +325,6 @@ export default function LaporPage() {
                       placeItems: 'center',
                     }}
                   >
-                    {/* Fingerprint icon */}
                     <Box component="svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
                       <path d="M12 2a10 10 0 0 0-10 10v2a4 4 0 0 0 4 4h1a2 2 0 0 0 2-2v-4a5 5 0 0 1 10 0v5" stroke="#514B7D" strokeWidth="1.8" strokeLinecap="round" />
                       <path d="M9 10a3 3 0 0 1 6 0v7a3 3 0 0 1-3 3" stroke="#514B7D" strokeWidth="1.8" strokeLinecap="round" />
@@ -419,7 +394,6 @@ export default function LaporPage() {
               </Paper>
             </Grid>
 
-            {/* Card B: Lapor dengan Identitas */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
                 elevation={0}
@@ -440,7 +414,6 @@ export default function LaporPage() {
                   },
                 }}
               >
-                {/* Header row: Icon & Radio */}
                 <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
                   <Box
                     sx={{
@@ -453,14 +426,12 @@ export default function LaporPage() {
                       placeItems: 'center',
                     }}
                   >
-                    {/* User icon */}
                     <Box component="svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="#305F4E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                       <circle cx="12" cy="7" r="4" stroke="#305F4E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </Box>
                   </Box>
 
-                  {/* Radio Indicator */}
                   <Box
                     sx={{
                       width: 20,
@@ -515,7 +486,6 @@ export default function LaporPage() {
             </Grid>
           </Grid>
 
-          {/* Privacy Callout Banner */}
           <Box
             sx={{
               p: 2.5,
@@ -549,28 +519,7 @@ export default function LaporPage() {
             </Box>
           </Box>
 
-          {/* Bottom Action Row */}
-          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-            <Button
-              sx={{
-                color: '#514B7D',
-                fontSize: 13.5,
-                fontWeight: 650,
-                textTransform: 'none',
-                p: 0,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 1,
-                '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
-              }}
-            >
-              <Box component="svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="#514B7D" strokeWidth="1.5" />
-                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke="#514B7D" strokeWidth="1.5" />
-              </Box>
-              <span>Butuh bantuan memilih?</span>
-            </Button>
-
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'end' }}>
             <Button
               variant="contained"
               onClick={() => setReportMode(selectedMode)}
@@ -597,17 +546,13 @@ export default function LaporPage() {
     );
   }
 
-  // ==========================================
-  // 3. STEP-BY-STEP FLOW (Figma Nodes 20:398, 20:687, 20:941, 20:1327, 20:1892)
-  // ==========================================
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC', display: 'flex', flexDirection: 'column' }}>
       <QuietHeader subtitle={reportMode === 'anonim' ? 'Pelaporan' : 'Pelaporan Terpandu'} clean />
 
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 }, flex: 1 }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 8 }, alignItems: 'flex-start' }}>
-          
-          {/* LEFT COLUMN: Vertical Stepper Sidebar */}
+
           <Box sx={{ width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
             <Typography
               sx={{
@@ -629,7 +574,6 @@ export default function LaporPage() {
 
                 return (
                   <Box key={s.step} sx={{ position: 'relative', pb: idx === STEPS_META.length - 1 ? 0 : 2.5 }}>
-                    {/* Vertical connecting line */}
                     {idx < STEPS_META.length - 1 && (
                       <Box
                         sx={{
@@ -644,7 +588,6 @@ export default function LaporPage() {
                       />
                     )}
 
-                    {/* Step Card / Row */}
                     <Box
                       sx={{
                         position: 'relative',
@@ -660,7 +603,6 @@ export default function LaporPage() {
                         transition: 'all 0.2s',
                       }}
                     >
-                      {/* Step Circle */}
                       <Box
                         sx={{
                           width: 34,
@@ -679,7 +621,6 @@ export default function LaporPage() {
                         {isDone ? '✓' : s.step}
                       </Box>
 
-                      {/* Labels */}
                       <Box>
                         <Typography
                           sx={{
@@ -710,7 +651,6 @@ export default function LaporPage() {
               })}
             </Box>
 
-            {/* Bottom Auto-save Indicator */}
             <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 4, pt: 2, color: '#305F4E' }}>
               <DocumentText size={16} variant="Linear" color="#305F4E" />
               <Box>
@@ -724,9 +664,7 @@ export default function LaporPage() {
             </Stack>
           </Box>
 
-          {/* RIGHT COLUMN: Step Form Content */}
           <Box sx={{ flex: 1, width: '100%', maxWidth: 780 }}>
-            {/* Step Header */}
             <Box sx={{ mb: 3.5 }}>
               <Typography
                 sx={{
@@ -768,7 +706,6 @@ export default function LaporPage() {
               </Typography>
             </Box>
 
-            {/* ================= STEP 1: Tentang Kejadian ================= */}
             {currentStep === 1 && (
               <Stack spacing={3}>
                 {reportMode === 'identitas' && (
@@ -818,7 +755,6 @@ export default function LaporPage() {
                   </Stack>
                 )}
 
-                {/* Saya adalah */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -878,7 +814,6 @@ export default function LaporPage() {
                   </Stack>
                 </Box>
 
-                {/* Jenis kejadian */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -928,8 +863,6 @@ export default function LaporPage() {
                   </TextField>
                 </Box>
 
-                {/* Kampus dulu, baru lokasi: lokasi hanya bisa dipilih dari
-                    titik resmi kampus itu, jadi tidak ada teks bebas. */}
                 {universities.length > 0 && (
                   <Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
@@ -957,8 +890,6 @@ export default function LaporPage() {
                       value={user?.university_id || formData.university_id}
                       onChange={(e) => {
                         updateField('university_id', e.target.value);
-                        // A location belongs to one campus; keeping the old one
-                        // would file the report against the wrong place.
                         updateField('location_id', '');
                         updateField('location', '');
                       }}
@@ -994,8 +925,6 @@ export default function LaporPage() {
                   </Box>
                 )}
 
-                {/* Lokasi kejadian: wajib, dan baru aktif setelah kampus dipilih,
-                    karena daftar lokasi milik satu kampus. */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -1024,8 +953,6 @@ export default function LaporPage() {
                     onChange={(e) => {
                       const picked = locations.find((l) => l.id === e.target.value);
                       updateField('location_id', e.target.value);
-                      // The backend fills campus_area from the master record, so
-                      // keep the local copy in step for the preview.
                       updateField('location', picked?.name || '');
                     }}
                     helperText={
@@ -1061,7 +988,6 @@ export default function LaporPage() {
                   </TextField>
                 </Box>
 
-                {/* Perkiraan waktu */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -1112,7 +1038,6 @@ export default function LaporPage() {
                   </TextField>
                 </Box>
 
-                {/* Bagian hari: dipakai untuk distribusi waktu di peta panas. */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -1168,7 +1093,6 @@ export default function LaporPage() {
                   </Stack>
                 </Box>
 
-                {/* Checkbox Card */}
                 <Box
                   sx={{
                     p: 2,
@@ -1203,10 +1127,8 @@ export default function LaporPage() {
               </Stack>
             )}
 
-            {/* ================= STEP 2: Ceritakan Pengalamanmu ================= */}
             {currentStep === 2 && (
               <Stack spacing={3}>
-                {/* Helper Banner */}
                 <Box
                   sx={{
                     p: 2,
@@ -1225,7 +1147,6 @@ export default function LaporPage() {
                   </Typography>
                 </Box>
 
-                {/* Textarea */}
                 <Box>
                   <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538', mb: 0.75 }}>
                     Ceritamu
@@ -1252,7 +1173,6 @@ export default function LaporPage() {
               </Stack>
             )}
 
-            {/* ================= STEP 3: Informasi Tambahan ================= */}
             {currentStep === 3 && (
               <Stack spacing={3}>
                 {[
@@ -1316,7 +1236,6 @@ export default function LaporPage() {
                   </Box>
                 ))}
 
-                {/* Additional notes */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -1355,10 +1274,8 @@ export default function LaporPage() {
               </Stack>
             )}
 
-            {/* ================= STEP 4: Lampirkan Bukti ================= */}
             {currentStep === 4 && (
               <Stack spacing={3}>
-                {/* Upload Box */}
                 <Box
                   component="label"
                   sx={{
@@ -1393,7 +1310,6 @@ export default function LaporPage() {
                       mb: 1.5,
                     }}
                   >
-                    {/* Cloud upload icon */}
                     <Box component="svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
                       <path d="M16 16l-4-4-4 4M12 12v9" stroke="#514B7D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" stroke="#514B7D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -1407,7 +1323,6 @@ export default function LaporPage() {
                   </Typography>
                 </Box>
 
-                {/* Keys from /brankas link pre-uploaded evidence to this case. */}
                 <Box>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538' }}>
@@ -1443,7 +1358,6 @@ export default function LaporPage() {
                   />
                 </Box>
 
-                {/* Uploaded files list */}
                 {files.length > 0 && (
                   <Stack spacing={1.5}>
                     {files.map((file, idx) => (
@@ -1476,7 +1390,6 @@ export default function LaporPage() {
                   </Stack>
                 )}
 
-                {/* Info Card */}
                 <Box
                   sx={{
                     p: 2,
@@ -1503,10 +1416,8 @@ export default function LaporPage() {
               </Stack>
             )}
 
-            {/* ================= STEP 5: Tinjau Laporanmu ================= */}
             {currentStep === 5 && (
               <Stack spacing={2.5}>
-                {/* Review Card 1 */}
                 <Paper elevation={0} sx={{ p: 2.5, borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E7E3EB' }}>
                   <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Typography sx={{ fontSize: 10, fontWeight: 800, color: '#85818C', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
@@ -1524,7 +1435,6 @@ export default function LaporPage() {
                   </Typography>
                 </Paper>
 
-                {/* Review Card 2 */}
                 <Paper elevation={0} sx={{ p: 2.5, borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E7E3EB' }}>
                   <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Typography sx={{ fontSize: 10, fontWeight: 800, color: '#85818C', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
@@ -1539,7 +1449,6 @@ export default function LaporPage() {
                   </Typography>
                 </Paper>
 
-                {/* Review Card 3 */}
                 <Paper elevation={0} sx={{ p: 2.5, borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E7E3EB' }}>
                   <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Typography sx={{ fontSize: 10, fontWeight: 800, color: '#85818C', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
@@ -1554,7 +1463,6 @@ export default function LaporPage() {
                   </Typography>
                 </Paper>
 
-                {/* Agreement Checkbox Card */}
                 <Box
                   sx={{
                     p: 2,
@@ -1592,12 +1500,10 @@ export default function LaporPage() {
               </Alert>
             )}
 
-            {/* Bottom Actions Divider & Buttons */}
             <Box sx={{ borderTop: '1px solid #E7E3EB', pt: 3.5, mt: 4 }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Button
                   onClick={() => {
-                    // A signed-in reporter has no mode screen to return to.
                     if (currentStep === 1) {
                       if (user) router.push('/');
                       else setReportMode(null);

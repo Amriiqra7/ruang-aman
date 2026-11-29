@@ -18,7 +18,7 @@ import {
   SurfaceCard,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 export default function AdminUniversitasPage() {
   const [rows, setRows] = useState(null);

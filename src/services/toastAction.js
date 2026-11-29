@@ -1,7 +1,5 @@
 import toast from 'react-hot-toast';
 
-// Wraps a mutation (POST/PUT/DELETE) in a promise toast. Returns ok so the
-// caller can decide whether to re-fetch. Never throws.
 export async function withToast(promise, { loading, success }) {
   try {
     const result = await toast.promise(promise, {

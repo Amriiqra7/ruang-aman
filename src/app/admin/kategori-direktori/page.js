@@ -1,7 +1,7 @@
 'use client';
 
 import CategoryManager from '@/components/dashboard/CategoryManager';
-import { PageHeader } from '@/components/dashboard/PortalUI';
+import { PageHeader } from '@/components/dashboard/ShellUI';
 import { superAdminService } from '@/services/services';
 
 export default function AdminKategoriDirektoriPage() {

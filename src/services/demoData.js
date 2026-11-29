@@ -1,4 +1,3 @@
-// Demo data & fallbacks for prototype evaluation, offline development, and testing.
 
 export const DEMO_DIRECTORY = [
   {
@@ -503,8 +502,6 @@ export const DEMO_CHAT_MESSAGES = [
   },
 ];
 
-// Demo data is a fallback for a failed request, never for an empty result:
-// once admin CRUD is live, deleting every row must leave the list empty.
 export const withFallback = (rows, demo) => (Array.isArray(rows) ? rows : demo);
 
 export const DEMO_UNIVERSITIES = [

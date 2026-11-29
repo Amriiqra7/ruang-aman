@@ -28,7 +28,6 @@ export default function RoleGuard({ roles, children }) {
     }
   }, [user, ready, mounted, roles, router]);
 
-  // On client after hydration: if checked and unauthorized, render checking state while redirecting
   if (mounted && ready && (!user || (typeof window !== 'undefined' && !window.localStorage.getItem('ra_token')) || (roles && !roles.includes(user.role)))) {
     return (
       <Box
@@ -47,6 +46,5 @@ export default function RoleGuard({ roles, children }) {
     );
   }
 
-  // During SSR / static analysis pass: render children so Next.js can validate instant navigation without dropping segment
   return children;
 }

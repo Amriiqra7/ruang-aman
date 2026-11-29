@@ -10,10 +10,8 @@ import Skeleton from '@mui/material/Skeleton';
 import { ArrowLeft } from 'iconsax-react';
 import KasusSections from '@/components/dashboard/KasusSections';
 import { useKasusReport } from '@/hooks/useKasusReport';
-import { C, monoTextSx } from '@/components/dashboard/PortalUI';
+import { C, monoTextSx } from '@/components/dashboard/ShellUI';
 
-// Shared shell for the case's sub-pages. The record is read here too, so every
-// tab shows the same code, category, and status line as the detail page.
 export default function KasusTabShell({ active, title, subtitle, children }) {
   const params = useParams();
   const caseCode = decodeURIComponent(params?.case_code || '');

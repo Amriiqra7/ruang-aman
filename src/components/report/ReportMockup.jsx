@@ -22,11 +22,9 @@ export default function ReportMockup() {
         mb: { xs: 3, md: 1 },
       }}
     >
-      {/* 1. TOP-LEFT OVERLAPPING BADGE: Laporan Anonim (Figma: y: -0.55 relative to HeroVisual => 70.2px below Navbar) */}
       <Paper
         elevation={0}
         sx={{
-          // Decorative overlays need room; below md they cover the form card.
           display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: -14, md: '31px' },
@@ -53,7 +51,6 @@ export default function ReportMockup() {
             flexShrink: 0,
           }}
         >
-          {/* Fingerprint / Anonymous Icon */}
           <Box component="svg" width="17" height="17" viewBox="0 0 24 24" fill="none">
             <path
               d="M12 2C6.48 2 2 6.48 2 12C2 14.88 3.22 17.48 5.17 19.29"
@@ -99,7 +96,6 @@ export default function ReportMockup() {
           </Typography>
         </Box>
 
-        {/* Green Checkmark Circle on Right */}
         <Box
           sx={{
             width: 18,
@@ -118,7 +114,6 @@ export default function ReportMockup() {
         </Box>
       </Paper>
 
-      {/* 2. MAIN CARD (TILTED ~5.9° CLOCKWISE) */}
       <Paper
         elevation={0}
         sx={{
@@ -135,7 +130,6 @@ export default function ReportMockup() {
           zIndex: 2,
         }}
       >
-        {/* Card Header: 3 Window Dots & Buat Laporan */}
         <Box sx={{ position: 'relative', mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Stack direction="row" spacing={0.9} sx={{ position: 'absolute', left: 0 }}>
             <Box sx={{ width: 8.5, height: 8.5, borderRadius: '50%', bgcolor: '#E5E1EC' }} />
@@ -154,9 +148,7 @@ export default function ReportMockup() {
           </Typography>
         </Box>
 
-        {/* Stepper with circles & connecting lines */}
         <Box sx={{ position: 'relative', mb: 2.75 }}>
-          {/* Connecting horizontal line */}
           <Box
             sx={{
               position: 'absolute',
@@ -170,7 +162,6 @@ export default function ReportMockup() {
           />
 
           <Stack direction="row" sx={{ justifyContent: 'space-between', position: 'relative', zIndex: 1 }}>
-            {/* Step 1: Cerita */}
             <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
               <Box
                 sx={{
@@ -192,7 +183,6 @@ export default function ReportMockup() {
               </Typography>
             </Stack>
 
-            {/* Step 2: Bukti */}
             <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
               <Box
                 sx={{
@@ -215,7 +205,6 @@ export default function ReportMockup() {
               </Typography>
             </Stack>
 
-            {/* Step 3: Kirim */}
             <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
               <Box
                 sx={{
@@ -240,7 +229,6 @@ export default function ReportMockup() {
           </Stack>
         </Box>
 
-        {/* Section Heading & Subtitle */}
         <Typography
           sx={{
             fontSize: 18,
@@ -257,7 +245,6 @@ export default function ReportMockup() {
           Tulis sesuai kenyamananmu. Tidak perlu menceritakan semuanya sekaligus.
         </Typography>
 
-        {/* Textarea Box */}
         <Box
           sx={{
             p: 1.75,
@@ -279,7 +266,6 @@ export default function ReportMockup() {
           </Typography>
         </Box>
 
-        {/* Bottom Action Button */}
         <Button
           fullWidth
           variant="contained"
@@ -303,11 +289,9 @@ export default function ReportMockup() {
         </Button>
       </Paper>
 
-      {/* 3. MIDDLE-RIGHT OVERLAPPING BADGE: Brankas Bukti (Figma: y: 181.3px relative to HeroVisual => 252px below Navbar) */}
       <Paper
         elevation={0}
         sx={{
-          // Decorative overlays need room; below md they cover the form card.
           display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: 'auto', md: '213px' },
@@ -336,7 +320,6 @@ export default function ReportMockup() {
             flexShrink: 0,
           }}
         >
-          {/* Folder Icon */}
           <Box component="svg" width="17" height="17" viewBox="0 0 24 24" fill="none">
             <path
               d="M3 7v10a3 3 0 003 3h12a3 3 0 003-3V9a3 3 0 00-3-3h-5l-2-2H6a3 3 0 00-3 3z"
@@ -365,11 +348,9 @@ export default function ReportMockup() {
         </Box>
       </Paper>
 
-      {/* 4. BOTTOM-LEFT OVERLAPPING BADGE: Petugas Pendamping (Figma: y: 398.2px relative to HeroVisual => 469px below Navbar) */}
       <Paper
         elevation={0}
         sx={{
-          // Decorative overlays need room; below md they cover the form card.
           display: { xs: 'none', md: 'flex' },
           position: 'absolute',
           top: { xs: 'auto', md: '430px' },

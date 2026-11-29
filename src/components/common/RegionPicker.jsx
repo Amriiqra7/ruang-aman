@@ -7,10 +7,6 @@ import Autocomplete from '@mui/material/Autocomplete';
 import { publicService } from '@/services/services';
 import { fieldSx } from './Field';
 
-// Master wilayah: province_id/city_id are string codes, not free text.
-// Both must be filled together (or both empty), and the pair must match.
-// Region pickers can also report the chosen names, so a map can look the
-// region up and move there while the pin stays untouched.
 export default function RegionPicker({ value = {}, onChange, onRegionChange, sx, size = 'small' }) {
   const [provinces, setProvinces] = useState([]);
   const [cities, setCities] = useState([]);
@@ -34,7 +30,6 @@ export default function RegionPicker({ value = {}, onChange, onRegionChange, sx,
   }, [value.province_id]);
 
   const pickProvince = (province_id) => {
-    // A new province invalidates the old city: ids are scoped per province.
     onChange({ province_id: province_id || '', city_id: '' });
     onRegionChange?.({
       province_id: province_id || '',
@@ -54,8 +49,6 @@ export default function RegionPicker({ value = {}, onChange, onRegionChange, sx,
     });
   };
 
-  // Same skin and height as the TextFields around it; the Autocomplete root is
-  // a div, so the rule has to reach the outlined input inside it.
   const inputSx = fieldSx;
 
   return (

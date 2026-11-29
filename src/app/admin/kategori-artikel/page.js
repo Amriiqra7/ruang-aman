@@ -25,15 +25,14 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
-// Names are the identifier on the API, so the list is keyed by name, not an id.
 const nameOf = (c) => (typeof c === 'string' ? c : c?.name || '');
 
 export default function AdminKategoriArtikelPage() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(null); // { original: string|null, value: string }
+  const [editing, setEditing] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -77,7 +76,6 @@ export default function AdminKategoriArtikelPage() {
       loading: 'Menghapus kategori…',
       success: `Kategori "${name}" dihapus.`,
     });
-    // 409 means articles still use the category; the server says how to proceed.
     if (!ok && err?.status === 409) {
       setError('Kategori masih dipakai artikel. Pindahkan artikel ke kategori lain dulu.');
       return;

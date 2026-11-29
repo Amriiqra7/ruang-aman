@@ -39,8 +39,6 @@ const EMPTY = {
   radius: '1000',
 };
 
-// Preview of the letter the campus signs. It mirrors the DOCX template so the
-// person filling it in knows exactly what they are about to download.
 function LetterPreview() {
   return (
     <Box
@@ -299,7 +297,6 @@ export default function PengajuanUniversitasPage() {
             alignItems: 'start',
           }}
         >
-          {/* Form */}
           <Box>
             <Typography
               component="h1"
@@ -344,8 +341,6 @@ export default function PengajuanUniversitasPage() {
                   />
                 </Field>
 
-                {/* Campus point and reach: pick on the map, size with the slider.
-                    The radius is what the heat map uses to draw the campus area. */}
                 <Field
                   label="Titik dan radius kampus"
                   hint="Klik peta untuk menaruh pusat kampus, lalu geser radius untuk menentukan luas areanya."
@@ -588,7 +583,6 @@ export default function PengajuanUniversitasPage() {
             </Box>
           </Box>
 
-          {/* Letter preview */}
           <Box sx={{ position: { md: 'sticky' }, top: 24 }}>
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', color: '#78748A', mb: 1.25 }}>
               TEMPLATE SURAT

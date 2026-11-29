@@ -2,9 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-// The campus a Super Admin page is scoped to. It survives a reload so a table
-// is not empty again after a refresh, and each page keeps its own choice: the
-// campus chosen for Direktori is not silently reused on Pengguna.
 const KEY_PREFIX = 'ra_admin_university:';
 
 export function readUniversityFilter(scope) {
@@ -19,7 +16,6 @@ export function readUniversityFilter(scope) {
 export function useUniversityFilter(scope = 'default') {
   const [value, setValue] = useState('');
 
-  // Read after mount: sessionStorage is not available during SSR.
   useEffect(() => {
     setValue((cur) => cur || readUniversityFilter(scope));
   }, [scope]);

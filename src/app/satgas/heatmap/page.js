@@ -3,14 +3,12 @@
 import { useEffect, useState } from 'react';
 import HeatmapPanel from '@/components/dashboard/HeatmapPanel';
 import { satgasService, publicService } from '@/services/services';
-import { PageHeader } from '@/components/dashboard/PortalUI';
+import { PageHeader } from '@/components/dashboard/ShellUI';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusPoint } from '@/hooks/useCampusPoint';
 
 export default function SatgasHeatmapPage() {
   const { user } = useAuth();
-  // The campus list is public and already carries the point, so the map frames
-  // the right campus without another role endpoint.
   const campus = useCampusPoint(user?.university_id);
   const [locations, setLocations] = useState(null);
 

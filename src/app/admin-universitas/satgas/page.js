@@ -38,7 +38,7 @@ import {
   secondaryBtnSx,
   tableBodyCellSx,
   tableHeadCellSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const isActive = (u) => u.is_active ?? u.active ?? true;
 
@@ -113,7 +113,7 @@ export default function SatgasKampusPage() {
       )}
 
       <SurfaceCard noPadding>
-        <Box sx={{ p: 2, borderBottom: `1px solid ${C.hairline}` }}>
+        <Box sx={{ p: 2, borderBottom: `1px solid ${C.hairline}`, overflowX: 'auto', minWidth: 0 }}>
           <TextField
             size="small"
             fullWidth
@@ -146,10 +146,10 @@ export default function SatgasKampusPage() {
               <TableHead>
                 <TableRow>
                   <TableCell sx={tableHeadCellSx}>Pengguna</TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Unit Lokasi
                   </TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Status
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, textAlign: 'right' }}>Aksi</TableCell>
@@ -180,11 +180,11 @@ export default function SatgasKampusPage() {
                       </Stack>
                     </TableCell>
                     <TableCell
-                      sx={{ ...tableBodyCellSx, color: C.muted, display: { xs: 'none', sm: 'table-cell' } }}
+                      sx={{ ...tableBodyCellSx, color: C.muted, display: "table-cell" }}
                     >
                       {u.location_name || '—'}
                     </TableCell>
-                    <TableCell sx={{ ...tableBodyCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                    <TableCell sx={{ ...tableBodyCellSx, display: "table-cell" }}>
                       <StatusDotBadge
                         label={isActive(u) ? 'Aktif' : 'Nonaktif'}
                         tone={isActive(u) ? 'success' : 'neutral'}

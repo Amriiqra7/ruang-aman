@@ -2,8 +2,6 @@ import { cloneElement, isValidElement, useId } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
-// Visual tokens for the internal portals (Admin & Satgas). See
-// spesifikasi_redesign_portal_admin_satgas.md §2.
 export const C = {
   canvas: "#FBF8FD",
   surface: "#FFFFFF",
@@ -33,12 +31,6 @@ export const C = {
   mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
 };
 
-// One control style for TextField, Select and Autocomplete.
-//
-// The selector has to be written twice: a TextField applies `sx` to its
-// FormControl, so the input root is a *descendant*; a Select applies `sx` to
-// the input root itself. Only the descendant form was present, so every
-// `FilterSelect` lost its border and height.
 const inputRootSx = {
   borderRadius: "6px",
   fontSize: "0.84rem",
@@ -46,7 +38,6 @@ const inputRootSx = {
   "& fieldset": { borderColor: C.line },
   "&:hover fieldset": { borderColor: C.line },
   "&.Mui-focused fieldset": { borderColor: C.plum },
-  // A small control is 40px in MUI; pin every variant to the same 44px row.
   "&.MuiInputBase-sizeSmall": { height: 44 },
   "&:not(.MuiInputBase-multiline)": { height: 44 },
 };
@@ -119,7 +110,6 @@ export const priorityTone = (priority) =>
       ? "warning"
       : "neutral";
 
-// carry the same line under the breadcrumb leave it out.
 export function PageHeader({ title, action }) {
   return (
     <Box
@@ -232,6 +222,7 @@ export function SurfaceCard({
         border: `1px solid ${C.line}`,
         borderRadius: "8px",
         overflow: "hidden",
+        animation: "ra-fade 260ms cubic-bezier(0.23, 1, 0.32, 1) both",
         ...sx,
       }}
     >
@@ -261,8 +252,6 @@ export function SurfaceCard({
   );
 }
 
-// Soft mint pill with darker text, matching the status chip in the design:
-// generous horizontal padding, no border, no dot.
 const STATUS_MAP = {
   neutral: { text: "#6B6780", bg: "#F2F1F5" },
   info: { text: "#3B3560", bg: "#EAE7F1" },
@@ -271,7 +260,6 @@ const STATUS_MAP = {
   danger: { text: "#A32D21", bg: "#FCE9E6" },
 };
 
-// Pill badge: the tint carries the grouping, the label carries the state.
 export function StatusDotBadge({ label, tone = "neutral" }) {
   const colors = STATUS_MAP[tone] || STATUS_MAP.neutral;
   return (
@@ -299,7 +287,6 @@ export function StatusDotBadge({ label, tone = "neutral" }) {
   );
 }
 
-// Label sits above the field so TextField's own floating label is not used.
 export function FieldLabel({ children, htmlFor, required = false, sx }) {
   return (
     <Typography
@@ -317,16 +304,12 @@ export function FieldLabel({ children, htmlFor, required = false, sx }) {
       {children}
       {required && (
         <Box component="span" sx={{ color: C.rust, ml: 0.25 }}>
-          *
         </Box>
       )}
     </Typography>
   );
 }
 
-// Wraps a control in <FieldLabel> + the control, keeping the id association.
-// The control keeps its own `required` (native validation); only the floating
-// label is dropped.
 export function LabeledField({ label, hint, children, sx }) {
   const id = useId();
   const control = isValidElement(children)
@@ -353,7 +336,6 @@ export function LabeledField({ label, hint, children, sx }) {
   );
 }
 
-// Table action buttons: tinted icon buttons instead of gray.
 export const actionIconSx = (color, soft) => ({
   color,
   bgcolor: soft,

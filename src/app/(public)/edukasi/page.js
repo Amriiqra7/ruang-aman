@@ -41,8 +41,6 @@ const FAQ = [
   },
 ];
 
-// One visual cue per category, so a card is recognisable before the label is
-// read. Unknown categories (a new admin-created one) fall back to the book.
 const CATEGORY_ICONS = {
   'Keamanan Digital': { key: 'lock', bg: '#E8EFFA', color: '#3F6DB3' },
   'Hak dan Perlindungan': { key: 'shield', bg: '#EAE7F1', color: '#514B7D' },
@@ -168,7 +166,6 @@ export default function EdukasiPage() {
 
   return (
     <Box sx={{ width: '100%', bgcolor: '#FFFFFF', minHeight: '100vh', pb: { xs: 8, md: 10 } }}>
-      {/* SECTION 1: HERO ISLAND CARD (Figma Node 21:4188 / width: 1200px / r: 22px / bg: #F0EDF5) */}
       <Container maxWidth="lg" sx={{ pt: { xs: 3, md: '45px' } }}>
         <Box
           sx={{
@@ -184,7 +181,6 @@ export default function EdukasiPage() {
             gap: 4,
           }}
         >
-          {/* Left Content (Figma Node 21:4189 / width: 760px) */}
           <Box sx={{ maxWidth: 760, width: '100%' }}>
             <Typography
               sx={{
@@ -227,7 +223,6 @@ export default function EdukasiPage() {
               Informasi yang jelas untuk membantumu memahami situasi, pilihan dukungan, dan langkah yang tersedia.
             </Typography>
 
-            {/* Search Box Pill (Figma Node 21:4198 / width: 650px / height: 55px / NO button) */}
             <Box
               sx={{
                 width: '100%',
@@ -264,7 +259,6 @@ export default function EdukasiPage() {
             </Box>
           </Box>
 
-          {/* Right Large Book Watermark Illustration (Figma Node 21:4208) */}
           <Box
             sx={{
               display: { xs: 'none', md: 'block' },
@@ -294,9 +288,7 @@ export default function EdukasiPage() {
         </Box>
       </Container>
 
-      {/* SECTION 2: CATEGORY TABS & ARTICLE CARDS (Figma Node 21:4212) */}
       <Container maxWidth="lg" sx={{ pt: '35px' }}>
-        {/* Category Tabs (Figma Node 21:4213 / height: 35px / r: 100) */}
         <Stack
           direction="row"
           spacing={1}
@@ -358,7 +350,6 @@ export default function EdukasiPage() {
           })}
         </Stack>
 
-        {/* Article Cards Grid (Figma Node 21:4227 / 3 Columns / r: 15px) */}
         <Grid container spacing={3}>
           {!articles &&
             [0, 1, 2].map((i) => (
@@ -412,8 +403,6 @@ export default function EdukasiPage() {
             const tone = CATEGORY_ICONS[article.category] || { bg: '#EAE7F1' };
             return (
               <Grid key={article.id ?? article.title} size={{ xs: 12, sm: 6, md: 4 }}>
-                {/* Stagger capped at four steps: past a row, the delay only
-                    makes the last card feel late. */}
                 <Reveal delay={Math.min(idx, 4) * 60} style={{ height: '100%' }}>
                 <Box
                   className="ra-lift"
@@ -431,7 +420,6 @@ export default function EdukasiPage() {
                     },
                   }}
                 >
-                  {/* Top Illustration Banner (Figma Node 21:4229 / height: 160px with abstract geometric circles) */}
                   <Box
                     sx={{
                       height: 160,
@@ -452,7 +440,6 @@ export default function EdukasiPage() {
                       />
                     ) : (
                       <>
-                        {/* Top-right peach circle */}
                         <Box
                           sx={{
                             width: 110,
@@ -466,7 +453,6 @@ export default function EdukasiPage() {
                           }}
                         />
 
-                        {/* Top-left mint circle */}
                         <Box
                           sx={{
                             width: 80,
@@ -480,7 +466,6 @@ export default function EdukasiPage() {
                           }}
                         />
 
-                        {/* Category icon in a soft disc, on top of the shapes. */}
                         <Box sx={{ position: 'relative', zIndex: 1 }}>
                           <CategoryIcon category={article.category} size={56} />
                         </Box>
@@ -488,9 +473,7 @@ export default function EdukasiPage() {
                     )}
                   </Box>
 
-                  {/* Body Content (Figma Node 21:4235 / p: 20px) */}
                   <Stack sx={{ p: 2.5, flex: 1 }}>
-                    {/* Category Label (Figma: Plain bold text, NOT a pill) */}
                     <Typography
                       sx={{
                         fontSize: '11px',
@@ -503,7 +486,6 @@ export default function EdukasiPage() {
                       {article.category || 'Hak dan Perlindungan'}
                     </Typography>
 
-                    {/* Title (Figma Node 21:4239) */}
                     <Typography
                       sx={{
                         fontSize: 16,
@@ -517,7 +499,6 @@ export default function EdukasiPage() {
                       {article.title}
                     </Typography>
 
-                    {/* Short Description (Figma Node 21:4242) */}
                     <Typography
                       sx={{
                         fontSize: 12.5,
@@ -530,12 +511,10 @@ export default function EdukasiPage() {
                       {article.short_description}
                     </Typography>
 
-                    {/* Read time (Figma Node 21:4245) */}
                     <Typography sx={{ fontSize: '11px', color: '#85818C', mb: 1.5 }}>
                       {article.read_time_minutes || 6} menit baca
                     </Typography>
 
-                    {/* Link "Baca panduan →" */}
                     <Box>
                       <Button
                         component={Link}
@@ -564,7 +543,6 @@ export default function EdukasiPage() {
         </Grid>
       </Container>
 
-      {/* SECTION 3: FAQ ACCORDIONS (Figma Node 21:4311 / Full Width 1200px) */}
       <Container maxWidth="lg" sx={{ pt: { xs: 8, md: '80px' }, pb: { xs: 10, md: 14 } }}>
         <Box sx={{ width: '100%' }}>
           <Typography

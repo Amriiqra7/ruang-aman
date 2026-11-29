@@ -25,17 +25,13 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
-// A day row is either closed or carries both times; the backend rejects
-// half-filled days, so the form keeps the pair in one object.
 const emptySchedule = () =>
   Object.fromEntries(DAYS.map((d) => [d, { open: false, start_time: '08:00', end_time: '16:00' }]));
 
-// Old rows stored one day-range + one start/end pair. Map them onto the day
-// grid so editing an existing service does not silently drop its hours.
 function scheduleFrom(row) {
   const base = emptySchedule();
   const legacyDays = String(row?.service_days || '');
@@ -59,7 +55,6 @@ function scheduleFrom(row) {
   return base;
 }
 
-// Only open days are sent; the API rejects an end time that is not after start.
 function schedulePayload(schedule) {
   const out = {};
   for (const [day, value] of Object.entries(schedule || {})) {
@@ -94,21 +89,15 @@ const CATEGORIES = [
   'Rumah Aman',
 ];
 
-// Shared create/edit form. `service` is superAdminService or campusAdminService;
-// `lockUniversity` hides the campus selector because scope comes from the JWT.
 export default function DirectoryForm({ service, lockUniversity = false, entryId, basePath }) {
   const router = useRouter();
   const isEdit = Boolean(entryId);
   const [form, setForm] = useState(isEdit ? null : EMPTY);
   const [schedule, setSchedule] = useState(emptySchedule());
   const [universities, setUniversities] = useState([]);
-  // Same remembered campus as the list page; the owner field is only shown if
-  // the form is opened without one.
   const [rememberedUniversity] = useUniversityFilter('direktori');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Category names are a server master list; the constant is the seed for an
-  // unreachable backend.
   const [categories, setCategories] = useState(CATEGORIES);
 
   useEffect(() => {
@@ -132,8 +121,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       .catch(() => setUniversities([]));
   }, [lockUniversity, service]);
 
-  // A new service belongs to the campus picked on the list page, so the form
-  // never asks for it again; the id still rides in the payload.
   useEffect(() => {
     if (isEdit || lockUniversity || !rememberedUniversity) return;
     setForm((f) => (f ? { ...f, university_id: rememberedUniversity } : f));
@@ -141,8 +128,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
 
   useEffect(() => {
     if (!isEdit) return;
-    // One entry, fetched directly: the list form would hide a 404 behind an
-    // empty array and make "milik kampus lain" look like "tidak ada".
     service
       .directoryEntry(entryId)
       .then((res) => {
@@ -153,8 +138,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
           return;
         }
         setForm({ ...EMPTY, ...row });
-        // New rows carry `service_schedule`; legacy rows fall back to the
-        // single day-range fields so their hours are not lost on edit.
         setSchedule(
           row.service_schedule && Object.keys(row.service_schedule).length
             ? Object.fromEntries(
@@ -187,9 +170,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
       toast.error('Pilih universitas pemilik layanan ini.');
       return;
     }
-    // Closed days are already dropped; a day left open needs both times, and
-    // an end time that is not after the start time is refused here rather than
-    // by the server.
     const openDays = DAYS.filter((d) => schedule[d]?.open);
     if (openDays.some((d) => !schedule[d].start_time || !schedule[d].end_time)) {
       toast.error('Lengkapi jam mulai dan jam selesai pada hari yang dibuka.');
@@ -305,8 +285,6 @@ export default function DirectoryForm({ service, lockUniversity = false, entryId
               </LabeledField>
             </Stack>
 
-            {/* One row per day: a service can open at different hours on
-                different days, which the old single day-range could not express. */}
             <LabeledField
               label="Jadwal layanan"
               hint="Buka hari yang dilayani, lalu isi jam mulai dan selesai. Hari tertutup tidak dikirim."

@@ -4,8 +4,6 @@ import dynamic from 'next/dynamic';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
-// Leaflet reads `window` at import time, so the map module is loaded on the
-// client only; the placeholder keeps the form layout stable while it loads.
 const MapPickerClient = dynamic(() => import('./MapPickerClient'), {
   ssr: false,
   loading: () => (

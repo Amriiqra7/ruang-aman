@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography';
 import KasusTabShell from '@/components/dashboard/KasusTabShell';
 import { useKasusReport } from '@/hooks/useKasusReport';
 import { formatDate } from '@/services/services';
-import { C, SurfaceCard } from '@/components/dashboard/PortalUI';
+import { C, SurfaceCard } from '@/components/dashboard/ShellUI';
 
 const PRIVACY_LABEL = {
   anonim: 'Anonim penuh',

@@ -14,7 +14,6 @@ import { TickCircle, CloseCircle, Sms } from 'iconsax-react';
 import { authService } from '@/services/services';
 
 export default function VerifikasiPage() {
-  // useSearchParams on a prerendered route needs a Suspense boundary above it.
   return (
     <Suspense fallback={<VerifikasiShell><Skeleton variant="rounded" height={180} sx={{ borderRadius: '14px' }} /></VerifikasiShell>}>
       <VerifikasiContent />
@@ -66,8 +65,6 @@ function VerifikasiContent() {
   const [message, setMessage] = useState(
     token ? '' : 'Tautan verifikasi tidak lengkap. Buka tautan terbaru dari emailmu.'
   );
-  // One-shot: React 19 re-runs effects in development and the token is
-  // single-use, so a second call would fail after the first success.
   const sent = useRef(false);
 
   useEffect(() => {

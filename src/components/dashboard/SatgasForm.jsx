@@ -21,7 +21,7 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from "@/components/dashboard/PortalUI";
+} from "@/components/dashboard/ShellUI";
 
 const EMPTY = {
   username: "",
@@ -33,9 +33,6 @@ const EMPTY = {
   location_id: "",
 };
 
-// Two-column grid, full width. Every field is required except the password
-// when editing. "Unit / fakultas" is driven by the campus location list, and
-// the chosen location is sent as `location_id`.
 export default function SatgasForm() {
   const router = useRouter();
   const params = useParams();
@@ -75,7 +72,6 @@ export default function SatgasForm() {
       });
   }, [id, isEdit]);
 
-  // Campus points feed the unit/faculty picker.
   useEffect(() => {
     campusAdminService
       .locations({ limit: 100 })
@@ -108,7 +104,6 @@ export default function SatgasForm() {
         return setError("Kata sandi minimal 6 karakter.");
     }
 
-    // Penugasan memakai location_id; `unit` tidak lagi dipakai backend.
     const body = {
       display_name: form.display_name.trim(),
       email: form.email.trim(),

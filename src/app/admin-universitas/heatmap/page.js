@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react';
 import HeatmapPanel from '@/components/dashboard/HeatmapPanel';
 import { campusAdminService } from '@/services/services';
-import { PageHeader } from '@/components/dashboard/PortalUI';
+import { PageHeader } from '@/components/dashboard/ShellUI';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusPoint } from '@/hooks/useCampusPoint';
 
 export default function CampusHeatmapPage() {
   const { user } = useAuth();
   const campus = useCampusPoint(user?.university_id);
-  // Campus admin already has the full location list, so it is read directly.
   const [locations, setLocations] = useState(null);
 
   useEffect(() => {

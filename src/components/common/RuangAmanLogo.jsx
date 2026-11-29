@@ -34,8 +34,6 @@ export function RuangAmanShieldIcon({ width = 34, height = 37, color = '#514B7D'
   );
 }
 
-// `linked={false}` renders the mark without its own anchor, for places where
-// it sits inside another link or is purely decorative (e.g. a letterhead).
 export default function RuangAmanLogo({ light = false, linked = true, size = 34 }) {
   return (
     <Stack

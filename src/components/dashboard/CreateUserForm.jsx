@@ -23,7 +23,7 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const EMPTY = {
   username: '',
@@ -45,8 +45,6 @@ const ROLES = [
 
 export default function CreateUserForm() {
   const router = useRouter();
-  // The campus chosen on the list page is the campus the new account joins:
-  // the form shows it read-only instead of asking for it again.
   const [universityFilter] = useUniversityFilter('pengguna');
   const [form, setForm] = useState(EMPTY);
   const [universities, setUniversities] = useState([]);
@@ -60,8 +58,6 @@ export default function CreateUserForm() {
       .catch(() => setUniversities([]));
   }, []);
 
-  // Prefer the remembered campus, else the first one so a form opened directly
-  // still has a valid target.
   useEffect(() => {
     if (form.university_id) return;
     const initial = universityFilter || universities[0]?.id || '';
@@ -93,8 +89,6 @@ export default function CreateUserForm() {
         email: form.email.trim() || undefined,
         phone: form.phone.trim() || undefined,
         unit: form.unit.trim() || undefined,
-        // Admin and Satgas both belong to a campus; the campus comes from the
-        // list page, never from a field here.
         university_id: form.role === 'admin' || form.role === 'satgas' ? form.university_id : undefined,
       }),
       { loading: 'Menambahkan pengguna…', success: `Akun @${form.username.trim()} dibuat.` }
@@ -104,7 +98,6 @@ export default function CreateUserForm() {
       router.push('/admin/pengguna');
       return;
     }
-    // 409 is the two-admin ceiling; the server states the rule in its message.
     if (err?.status === 409) setError(err.message);
   };
 

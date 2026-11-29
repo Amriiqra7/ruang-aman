@@ -38,7 +38,7 @@ import {
   statusTone,
   tableBodyCellSx,
   tableHeadCellSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const TABS = [
   { value: '', label: 'Semua' },
@@ -89,7 +89,6 @@ function SatgasDashboardContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [exporting, setExporting] = useState(false);
-  // Categories are a server-owned master list; the constant is only the seed.
   const [categories, setCategories] = useState(CATEGORIES);
 
   useEffect(() => {
@@ -117,7 +116,6 @@ function SatgasDashboardContent() {
         limit: 20,
       })
       .then((data) => {
-        // The endpoint returns a pagination envelope, not a bare array.
         setRows(Array.isArray(data) ? data : data?.data || []);
         setTotalPages(Number(data?.total_pages) || 1);
         setTotalItems(Number(data?.total_items) || 0);
@@ -132,8 +130,6 @@ function SatgasDashboardContent() {
     load();
   }, [load]);
 
-  // Campus-wide totals come from the server; the table below is one page of
-  // the list, so counting its rows would understate every metric.
   useEffect(() => {
     let alive = true;
     satgasService
@@ -148,13 +144,10 @@ function SatgasDashboardContent() {
     };
   }, []);
 
-  // Filters reset the page so results do not start on an empty later page.
   useEffect(() => {
     setPage(1);
   }, [tab, priority, category, query]);
 
-  // The file mirrors the filters on screen, otherwise it is a different dataset
-  // from the one the Satgas is reading.
   const exportCsv = async () => {
     setExporting(true);
     try {
@@ -173,7 +166,6 @@ function SatgasDashboardContent() {
     }
   };
 
-  // The server already applied the search; rows are the page to show as-is.
   const filteredRows = rows;
 
   const resetFilters = () => {
@@ -298,13 +290,12 @@ function SatgasDashboardContent() {
         </Box>
 
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
+          direction="row"
           spacing={1.25}
-          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}` }}
+          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}`, overflowX: 'auto', minWidth: 0 }}
         >
           <TextField
             size="small"
-            fullWidth
             placeholder="Cari kode kasus, narasi, atau kategori"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -317,7 +308,7 @@ function SatgasDashboardContent() {
                 ),
               },
             }}
-            sx={inputSx}
+            sx={{ ...inputSx, flex: "1 1 220px", minWidth: 220 }}
           />
           <Button
             onClick={exportCsv}
@@ -487,7 +478,6 @@ function SatgasDashboardContent() {
           </TableContainer>
         )}
 
-        {/* Server pagination: page size is 20, totals come from the envelope. */}
         <TablePager
           page={page}
           totalPages={totalPages}

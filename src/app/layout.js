@@ -14,7 +14,6 @@ const inter = Inter({
   display: 'swap',
 });
 
-// Used by the portals for case codes, campus IDs, timestamps and KPI figures.
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains-mono',

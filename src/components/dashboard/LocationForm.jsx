@@ -27,12 +27,10 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from './PortalUI';
+} from './ShellUI';
 
 const EMPTY = { name: '', latitude: '', longitude: '', description: '', university_id: '' };
 
-// Shared create/edit form. Campus admins skip the university field because the
-// backend takes the scope from their JWT.
 export default function LocationForm({ service, basePath, needsUniversity = false, locationId }) {
   const router = useRouter();
   const isEdit = Boolean(locationId);
@@ -42,8 +40,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [campusArea, setCampusArea] = useState(null);
-  // A point's area may never exceed the campus radius; fall back to 500 m when
-  // the campus profile has no radius.
   const maxAreaRadius = Math.max(50, Math.round(Number(campusArea?.radius) || 500));
   const [mapOpen, setMapOpen] = useState(false);
 
@@ -55,8 +51,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
       .catch(() => setUniversities([]));
   }, [service, needsUniversity]);
 
-  // New location starts at the campus point the admin registered, and the map
-  // only allows picking inside that campus radius.
   useEffect(() => {
     if (needsUniversity) return;
     service
@@ -72,7 +66,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
             ? { latitude: Number(lat), longitude: Number(lng), radius: Number(rad) }
             : null;
         setCampusArea(area);
-        // Keep the chosen area inside the campus bound as soon as it is known.
         if (area) {
           setForm((f) =>
             f ? { ...f, areaRadius: String(Math.min(Number(f.areaRadius) || 120, area.radius)) } : f
@@ -87,8 +80,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
       .catch(() => {});
   }, [service, needsUniversity, isEdit]);
 
-  // Regions already registered for this campus. The API scopes the list to the
-  // caller's university, so no other campus ever appears on this map.
   useEffect(() => {
     service
       .locations({ limit: 100 })
@@ -113,7 +104,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
           longitude: row.longitude ?? '',
           description: row.description || '',
           university_id: row.university_id || '',
-          // Restore the stored radius so editing keeps the same area size.
           areaRadius: row.radius != null ? String(row.radius) : '120',
         });
       })
@@ -142,7 +132,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
       description: form.description.trim() || undefined,
       ...(form.latitude !== '' ? { latitude: Number(form.latitude) } : {}),
       ...(form.longitude !== '' ? { longitude: Number(form.longitude) } : {}),
-      // Radius goes with the point: it is the area the heat map groups around it.
       ...(form.areaRadius ? { radius: Number(form.areaRadius) } : {}),
       ...(needsUniversity && form.university_id ? { university_id: form.university_id } : {}),
     };
@@ -307,7 +296,6 @@ export default function LocationForm({ service, basePath, needsUniversity = fals
         </Box>
       </SurfaceCard>
 
-      {/* Same picker, larger, so a long campus radius is easy to place. */}
       <Dialog
         open={mapOpen}
         onClose={() => setMapOpen(false)}

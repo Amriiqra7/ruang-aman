@@ -26,7 +26,7 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const EMPTY = {
   name: '',
@@ -45,8 +45,6 @@ export default function CreateUniversityForm() {
   const [admins, setAdmins] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Region pick moves the map view; it does not set the campus point, which
-  // still needs one deliberate click.
   const [mapFocus, setMapFocus] = useState(null);
 
   useEffect(() => {
@@ -67,7 +65,6 @@ export default function CreateUniversityForm() {
     if (Boolean(form.province_id) !== Boolean(form.city_id)) {
       return setError('Pilih provinsi dan kabupaten/kota sekaligus, atau kosongkan keduanya.');
     }
-    // Coordinates are optional, but latitude and longitude must arrive together.
     if (Boolean(form.latitude) !== Boolean(form.longitude)) {
       return setError('Isi latitude dan longitude sekaligus, atau kosongkan keduanya.');
     }
@@ -164,8 +161,6 @@ export default function CreateUniversityForm() {
               />
             </LabeledField>
 
-            {/* Point and reach are picked on the map; the number inputs stay
-                read-only so the pin and the stored coordinates cannot drift. */}
             <LabeledField
               label="Titik kampus dan radius"
               hint="Klik peta untuk menaruh penanda. Koordinat dan radius terisi otomatis."
@@ -182,7 +177,6 @@ export default function CreateUniversityForm() {
                     ...f,
                     latitude: lat.toFixed(6),
                     longitude: lng.toFixed(6),
-                    // A first click with no radius yet needs a visible circle.
                     radius: f.radius === '' ? '500' : f.radius,
                   }))
                 }

@@ -40,7 +40,7 @@ import {
   secondaryBtnSx,
   tableBodyCellSx,
   tableHeadCellSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const statusOf = (row) => row.status || 'Terbit';
 
@@ -52,8 +52,6 @@ const CATEGORIES = [
   'Mengenali Kekerasan Seksual',
 ];
 
-// Backend has no status field yet — only published articles come back, so the
-// filter and badge stay useful without inventing a status the API cannot store.
 const statusToneOf = (row) =>
   statusOf(row) === 'Draf' ? 'warning' : statusOf(row) === 'Arsip' ? 'neutral' : 'success';
 
@@ -69,7 +67,7 @@ export default function AdminArtikelPage() {
   const [detailLoading, setDetailLoading] = useState(false);
 
   const openDetail = async (row) => {
-    setDetail({ id: row.id, title: row.title }); // shell while the detail loads
+    setDetail({ id: row.id, title: row.title });
     setDetailLoading(true);
     try {
       const res = await superAdminService.article(row.id);
@@ -161,13 +159,12 @@ export default function AdminArtikelPage() {
 
       <SurfaceCard noPadding>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction="row"
           spacing={1.25}
-          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}` }}
+          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}`, overflowX: 'auto', minWidth: 0 }}
         >
           <TextField
             size="small"
-            fullWidth
             placeholder="Cari judul atau ringkasan"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -180,7 +177,7 @@ export default function AdminArtikelPage() {
                 ),
               },
             }}
-            sx={inputSx}
+            sx={{ ...inputSx, flex: "1 1 220px", minWidth: 220 }}
           />
           <FilterSelect
             value={categoryFilter}
@@ -227,10 +224,10 @@ export default function AdminArtikelPage() {
               <TableHead>
                 <TableRow>
                   <TableCell sx={tableHeadCellSx}>Judul</TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Status
                   </TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Tanggal
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, textAlign: 'right' }}>Aksi</TableCell>
@@ -250,11 +247,8 @@ export default function AdminArtikelPage() {
                       <Typography sx={{ fontSize: '0.72rem', color: C.meta, mt: 0.25 }}>
                         {r.category || 'Edukasi'} · {r.read_time_minutes || 5} menit baca
                       </Typography>
-                      <Box sx={{ mt: 0.75, display: { xs: 'block', sm: 'none' } }}>
-                        <StatusDotBadge label={statusOf(r)} tone={statusToneOf(r)} />
-                      </Box>
                     </TableCell>
-                    <TableCell sx={{ ...tableBodyCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                    <TableCell sx={{ ...tableBodyCellSx, display: "table-cell" }}>
                       <StatusDotBadge label={statusOf(r)} tone={statusToneOf(r)} />
                     </TableCell>
                     <TableCell
@@ -262,7 +256,7 @@ export default function AdminArtikelPage() {
                         ...tableBodyCellSx,
                         color: C.muted,
                         whiteSpace: 'nowrap',
-                        display: { xs: 'none', sm: 'table-cell' },
+                        display: "table-cell",
                       }}
                     >
                       {r.created_at_iso ? formatDate(r.created_at_iso) : '—'}
@@ -304,10 +298,6 @@ export default function AdminArtikelPage() {
         )}
       </SurfaceCard>
 
-
-
-      {/* Read-only preview. Content comes from the detail endpoint, so a row
-          with a NULL thumbnail still opens (the list omits that field). */}
       <Dialog
         open={Boolean(detail)}
         onClose={() => setDetail(null)}

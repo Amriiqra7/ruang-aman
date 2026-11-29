@@ -147,8 +147,6 @@ function AccessGate({ defaultCode, onOpen }) {
 
 function ChatContent() {
   const searchParams = useSearchParams();
-  // A missing report code used to arrive as the literal string "undefined"
-  // from a broken link; treat it as absent so no request is fired.
   const rawCaseCode = searchParams.get('case_code') || '';
   const caseCodeParam = rawCaseCode === 'undefined' ? '' : rawCaseCode;
   const { user, ready, token } = useAuth();
@@ -164,7 +162,6 @@ function ChatContent() {
   const endRef = useRef(null);
   const fileRef = useRef(null);
 
-  // Anonymous visitors need code + PIN; a signed-in reporter uses the JWT.
   const canLoad = Boolean(caseCode && (token || pin));
 
   useEffect(() => {
@@ -200,8 +197,6 @@ function ChatContent() {
     load();
   }, [load]);
 
-  // Live updates over SSE; the 8s poll stays as a fallback for browsers or
-  // proxies that drop the stream.
   useEffect(() => {
     if (!canLoad || typeof window === 'undefined' || !window.EventSource) return;
     const url = chatService.streamUrl({ case_code: caseCode, pin: token ? undefined : pin });
@@ -252,8 +247,6 @@ function ChatContent() {
     }
   };
 
-  // The backend uploads the file to Cloudinary (or /uploads) and returns
-  // attachment_url metadata, so the file rides along with the message.
   const handleAttach = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -292,7 +285,6 @@ function ChatContent() {
 
   return (
     <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', bgcolor: '#FAFAFC', overflow: 'hidden' }}>
-      {/* 1. TOP NAVBAR (Figma Node 21:3138) */}
       <Box
         component="header"
         sx={{
@@ -329,10 +321,8 @@ function ChatContent() {
         </Stack>
       </Box>
 
-      {/* 2. MAIN BODY: TWO COLUMN LAYOUT (Figma Node 21:3154) */}
       <Box sx={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
-        {/* LEFT SIDEBAR (Figma Node 21:3155 - width 295px) */}
         <Box
           sx={{
             width: { xs: 240, md: 295 },
@@ -345,7 +335,6 @@ function ChatContent() {
             overflowY: 'auto',
           }}
         >
-          {/* Back to report link */}
           <Box sx={{ mb: 3.5 }}>
             <Button
               component={Link}
@@ -365,7 +354,6 @@ function ChatContent() {
             </Button>
           </Box>
 
-          {/* Active case info */}
           <Box sx={{ mb: 3 }}>
             <Typography sx={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#85818C', mb: 0.5 }}>
               LAPORAN AKTIF
@@ -388,7 +376,6 @@ function ChatContent() {
             />
           </Box>
 
-          {/* Case Message Privacy Card */}
           <Box
             sx={{
               p: 2.5,
@@ -406,10 +393,8 @@ function ChatContent() {
           </Box>
         </Box>
 
-        {/* RIGHT MAIN CHAT AREA (Figma Node 21:3187) */}
         <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: '#FFFFFF', overflow: 'hidden' }}>
 
-          {/* Top Counselor Status Header Bar */}
           <Box
             sx={{
               height: 72,
@@ -449,7 +434,6 @@ function ChatContent() {
             </Box>
           </Box>
 
-          {/* Messages Scrollable Feed */}
           <Box sx={{ flex: 1, overflowY: 'auto', p: { xs: 2, md: 3.5 }, display: 'flex', flexDirection: 'column' }}>
             {error && (
               <Alert severity="error" sx={{ mb: 2, borderRadius: '12px', fontSize: 12.5 }}>
@@ -457,7 +441,6 @@ function ChatContent() {
               </Alert>
             )}
 
-            {/* Date Pill Badge */}
             <Box
               sx={{
                 mx: 'auto',
@@ -486,7 +469,6 @@ function ChatContent() {
               </Typography>
             )}
 
-            {/* Messages List */}
             <Stack spacing={3}>
               {messages.map((msg) => {
                 const isUser = msg.role !== 'satgas';
@@ -500,7 +482,6 @@ function ChatContent() {
                       textAlign: isUser ? 'right' : 'left',
                     }}
                   >
-                    {/* Author & Time Meta */}
                     <Typography
                       sx={{
                         fontSize: 11,
@@ -512,7 +493,6 @@ function ChatContent() {
                       {msg.alias} · {fmtTime(msg.at)}
                     </Typography>
 
-                    {/* Message Bubble */}
                     <Box
                       sx={{
                         p: msg.attachment && !msg.text ? 1 : 2,
@@ -573,7 +553,6 @@ function ChatContent() {
                       {msg.text}
                     </Box>
 
-                    {/* Receipt reflects the server's is_read, not a guess. */}
                     {isUser && (
                       <Typography sx={{ fontSize: 10.5, color: '#85818C', mt: 0.5, textAlign: 'right' }}>
                         {msg.isRead ? (
@@ -594,7 +573,6 @@ function ChatContent() {
             </Stack>
           </Box>
 
-          {/* Bottom Chat Input Bar (Figma Node 21:3187) */}
           <Box
             component="form"
             onSubmit={handleSendMessage}
@@ -606,7 +584,6 @@ function ChatContent() {
             }}
           >
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              {/* Attachment Paperclip button */}
               <IconButton
                 size="small"
                 onClick={() => fileRef.current?.click()}
@@ -629,7 +606,6 @@ function ChatContent() {
                 onChange={handleAttach}
               />
 
-              {/* Text Input */}
               <Box
                 sx={{
                   flex: 1,
@@ -653,7 +629,6 @@ function ChatContent() {
                 />
               </Box>
 
-              {/* Send Paper-plane button */}
               <IconButton
                 onClick={handleSendMessage}
                 disabled={!inputText.trim() || sending}
@@ -674,7 +649,6 @@ function ChatContent() {
               </IconButton>
             </Stack>
 
-            {/* Helper privacy hint below input */}
             <Typography sx={{ fontSize: 11, color: '#85818C', textAlign: 'center', mt: 1 }}>
               Hindari membagikan informasi pribadi yang tidak diperlukan.
             </Typography>
@@ -682,7 +656,6 @@ function ChatContent() {
         </Box>
       </Box>
 
-      {/* Floating QuickExit Button in bottom right */}
       <QuickExitButton />
     </Box>
   );

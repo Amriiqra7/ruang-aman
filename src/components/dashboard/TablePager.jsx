@@ -4,10 +4,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import { ArrowLeft2, ArrowRight2 } from 'iconsax-react';
-import { C } from './PortalUI';
+import { C } from './ShellUI';
 
-// Numbered pager: first/last always shown, a window around the current page,
-// ellipses for the gap. Arrows step one page and disable at the ends.
 function pageWindow(page, totalPages) {
   if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
   const pages = new Set([1, totalPages, page, page - 1, page + 1]);

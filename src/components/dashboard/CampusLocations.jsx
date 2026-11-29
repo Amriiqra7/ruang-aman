@@ -6,11 +6,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Skeleton from '@mui/material/Skeleton';
 import { Location } from 'iconsax-react';
-import { C, SurfaceCard, monoTextSx } from './PortalUI';
+import { C, SurfaceCard, monoTextSx } from './ShellUI';
 
-// Every recorded point of the campus, including the ones the heatmap masks.
-// Kept separate from the heat data so a masked area still shows up here as a
-// place (name and coordinates only, never a report count).
 export default function CampusLocations({ rows = null, campus = null, loading = false }) {
   const placed = useMemo(
     () => (rows || []).filter((r) => r.latitude != null && r.longitude != null),

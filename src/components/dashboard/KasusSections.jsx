@@ -12,10 +12,8 @@ import {
   ClipboardText,
   User,
 } from 'iconsax-react';
-import { C, SurfaceCard } from '@/components/dashboard/PortalUI';
+import { C, SurfaceCard } from '@/components/dashboard/ShellUI';
 
-// One entry per area of a case: the detail page shows the record, the other
-// tabs hold the work that would otherwise stack into one long page.
 const SECTIONS = [
   {
     key: 'obrolan',

@@ -24,9 +24,8 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from './PortalUI';
+} from './ShellUI';
 
-// One list editor for both master tables. `service` supplies the four calls.
 export default function CategoryManager({
   service,
   title,
@@ -88,7 +87,6 @@ export default function CategoryManager({
       loading: 'Menghapus kategori…',
       success: `Kategori "${target.name}" dihapus.`,
     });
-    // 409 means something still points at this row; the server explains what.
     if (!ok) {
       setError(err?.message || 'Kategori masih dipakai dan tidak dapat dihapus.');
       return;

@@ -97,7 +97,6 @@ export default function DisguisedView() {
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: '#F7F7F8', color: '#1F2937' }}>
-      {/* Sidebar */}
       <Box
         sx={{
           width: { xs: 64, md: 240 },
@@ -186,7 +185,6 @@ export default function DisguisedView() {
           </Stack>
         </Stack>
 
-        {/* Discreet restore button */}
         <Stack
           direction="row"
           spacing={1}
@@ -205,7 +203,6 @@ export default function DisguisedView() {
         </Stack>
       </Box>
 
-      {/* Main Content */}
       <Box sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
         {selected ? (
           <Stack spacing={2} sx={{ maxWidth: 760 }}>

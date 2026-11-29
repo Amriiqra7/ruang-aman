@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, ViewTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
@@ -18,7 +18,7 @@ import Divider from '@mui/material/Divider';
 import Avatar from '@mui/material/Avatar';
 import { HambergerMenu, LogoutCurve, CloseCircle, ArrowDown2, ArrowRight2 } from 'iconsax-react';
 import { useAuth } from '@/context/AuthContext';
-import { C } from '@/components/dashboard/PortalUI';
+import { C } from '@/components/dashboard/ShellUI';
 import { withToast } from '@/services/toastAction';
 import RuangAmanLogo, { RuangAmanShieldIcon } from '@/components/common/RuangAmanLogo';
 
@@ -27,10 +27,7 @@ const RAIL_WIDTH = 76;
 
 const FLUSH_ROUTES = new Set(['/admin/dashboard', '/satgas/dashboard']);
 
-// The dashboard's own greeting banner is the page title; a second heading
-// above it only repeats the word "Dashboard".
 const isDashboard = (pathname) => /^\/(admin|satgas|admin-universitas)\/dashboard\/?$/.test(pathname || '');
-
 
 const ROLE_LABEL = {
   super_admin: 'Super Admin',
@@ -38,9 +35,6 @@ const ROLE_LABEL = {
   satgas: 'Satgas',
 };
 
-// The trail root comes from the account's role, but only once the session has
-// been read: rendering the role during SSR and the id-less fallback on the
-// client is a hydration mismatch. Until then both sides render nothing.
 const BREADCRUMB_ROOT = {
   super_admin: 'Superadmin',
   admin: 'Admin',
@@ -66,15 +60,10 @@ const PAGE_TITLE = {
   edit: 'Ubah',
 };
 
-// The trail always starts at the portal's role name, never at a page segment:
-// "Admin > Universitas", "Satgas > Kasus", even on a nested detail route.
 const labelOf = (part) => PAGE_TITLE[part] || part;
 
 const titleFor = (pathname) => {
   const parts = (pathname || '').split('/').filter(Boolean);
-  // A detail segment is an opaque id, so the heading falls back to the section
-  // above it; a create/edit verb gets a "<section> baru" heading instead of a
-  // bare "Baru".
   const last = parts[parts.length - 1];
   if (PAGE_TITLE[last]) return PAGE_TITLE[last];
   const parent = parts[parts.length - 2];
@@ -85,8 +74,6 @@ const titleFor = (pathname) => {
   return PAGE_TITLE[parent] || last || 'Ringkasan';
 };
 
-// Everything except the portal root gets a trail; on /admin/dashboard the
-// single "Admin > Dashboard" line would only repeat the page title.
 const isRootPage = (pathname) => {
   const parts = (pathname || '').split('/').filter(Boolean);
   return parts.length <= 2 && parts[parts.length - 1] === 'dashboard';
@@ -94,8 +81,6 @@ const isRootPage = (pathname) => {
 
 const DETAIL = { new: 'Baru', edit: 'Ubah' };
 
-// A trail entry from one path segment: a known section keeps its label, a
-// create/edit verb is spelled out, and anything else is an opaque id → "Detail".
 function segmentLabel(part) {
   if (DETAIL[part]) return DETAIL[part];
   return PAGE_TITLE[part] || 'Detail';
@@ -143,18 +128,15 @@ function Breadcrumb({ pathname, rootLabel }) {
   );
 }
 
-export default function PortalShell({ nav = [], roleLabel, children }) {
+export default function AppShell({ nav = [], roleLabel, children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  // A collapsed rail expands over the content on hover, like a temporary
-  // drawer, so labels are readable without giving up the narrow layout.
   const [railHover, setRailHover] = useState(false);
   const [userMenu, setUserMenu] = useState(null);
   const [mounted, setMounted] = useState(false);
-  // Accordion groups open by default; a group is only collapsed by the user.
   const [openGroups, setOpenGroups] = useState(() =>
     (nav.filter((n) => n.children?.length) || []).map((n) => n.label)
   );
@@ -219,12 +201,8 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: isCollapsed ? 1 : 1.5, py: 2 }}>
         <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {nav.map((item) => {
-            // A parent with `children` renders as a group: the header toggles,
-            // the children are the pages. Parents have no own route.
             if (item.children?.length) {
               const ChildIcon = item.icon;
-              // A group whose parent has its own route is active on that route
-              // too, not only on its children's paths.
               const childActive =
                 (item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ||
                 item.children.some(
@@ -237,8 +215,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                     ? cur.filter((l) => l !== item.label)
                     : [...cur, item.label]
                 );
-              // Groups with their own route (Direktori → Kategori direktori)
-              // open by clicking the label; the chevron only toggles.
               const onHeader = () => {
                 if (item.href && !isCollapsed) {
                   setMobileOpen(false);
@@ -299,8 +275,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                           }}
                         />
                         <Box sx={{ display: 'flex', color: C.meta }}>
-                          {/* The chevron is its own button so expanding a group
-                              never navigates away from the parent page. */}
                           <Box
                             component="span"
                             role="button"
@@ -439,7 +413,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
           width: collapsed && !railHover ? RAIL_WIDTH : SIDEBAR_WIDTH,
           flexShrink: 0,
           display: { xs: 'none', md: 'block' },
-          // Fixed, not sticky: the rail must stay put while the page scrolls.
           position: 'fixed',
           left: 0,
           top: 0,
@@ -467,8 +440,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          // The rail is fixed, so the column owns its offset instead of relying
-          // on flex space.
           ml: { xs: 0, md: `${collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH}px` },
           transition: 'margin-left 180ms ease',
         }}
@@ -483,8 +454,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             px: { xs: 2, sm: 3, md: 4 },
             bgcolor: C.surface,
             borderBottom: `1px solid ${C.line}`,
-            // Fixed, not sticky: the header must stay put, and `sticky` only
-            // holds while an ancestor happens to stretch to the viewport.
             position: 'fixed',
             top: 0,
             right: 0,
@@ -537,8 +506,6 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               '&:focus-visible': { outline: `2px solid ${C.plum}`, outlineOffset: 2 },
             }}
           >
-            {/* Rendered only after the session is read on the client, so the
-                server never emits a letter the client will change. */}
             <Avatar
               sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: C.plum, color: '#FFF' }}
               suppressHydrationWarning
@@ -604,19 +571,16 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
             width: '100%',
             maxWidth: '100%',
             px: { xs: 2, sm: 3, md: 4 },
-            // 64px header + the old top padding.
             pt: { xs: 'calc(64px + 20px)', md: 'calc(64px + 28px)' },
             pb: { xs: 2.5, md: 3.5 },
           }}
         >
-          {/* The trail sits above the page title and repeats its last step, so
-              the heading stays the anchor and the trail only adds location. */}
           {!isRootPage(pathname) && (
             <Breadcrumb
               pathname={pathname}
               rootLabel={
                 mounted && ready
-                  ? BREADCRUMB_ROOT[user?.role] || roleLabel || 'Portal'
+                  ? BREADCRUMB_ROOT[user?.role] || roleLabel || 'Petugas'
                   : ''
               }
             />
@@ -631,15 +595,12 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
               letterSpacing: '-0.02em',
               lineHeight: 1.25,
               mb: 2.5,
-              // The dashboard banner carries its own heading.
               display: isDashboard(pathname) ? 'none' : 'block',
             }}
           >
             {pageTitle}
           </Typography>
 
-          {/* Admin pages render inside one content card, except pages that lay
-              out their own full-width sections (the dashboard greeting banner). */}
           <Box
             sx={
               FLUSH_ROUTES.has(pathname)
@@ -652,7 +613,14 @@ export default function PortalShell({ nav = [], roleLabel, children }) {
                   }
             }
           >
-            {children}
+            <ViewTransition
+              key={pathname}
+              enter="ra-fade-in"
+              exit="none"
+              default="none"
+            >
+              {children}
+            </ViewTransition>
           </Box>
         </Box>
       </Box>

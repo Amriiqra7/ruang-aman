@@ -22,7 +22,6 @@ export default function Footer() {
     >
       <Container maxWidth="lg">
         <Grid container spacing={{ xs: 4, md: 6 }}>
-          {/* Col 1: Brand & Tagline */}
           <Grid size={{ xs: 12, md: 4 }}>
             <RuangAmanLogo light size={30} />
             <Typography
@@ -38,7 +37,6 @@ export default function Footer() {
             </Typography>
           </Grid>
 
-          {/* Col 2: Navigasi */}
           <Grid size={{ xs: 6, sm: 3, md: 2.5 }}>
             <Typography sx={{ color: '#FFFFFF', fontWeight: 700, mb: 2, fontSize: 13 }}>
               Navigasi
@@ -56,7 +54,6 @@ export default function Footer() {
             </Stack>
           </Grid>
 
-          {/* Col 3: Informasi */}
           <Grid size={{ xs: 6, sm: 3, md: 2.5 }}>
             <Typography sx={{ color: '#FFFFFF', fontWeight: 700, mb: 2, fontSize: 13 }}>
               Informasi
@@ -74,7 +71,6 @@ export default function Footer() {
             </Stack>
           </Grid>
 
-          {/* Col 4: Catatan penting */}
           <Grid size={{ xs: 12, md: 3 }}>
             <Typography sx={{ color: '#FFFFFF', fontWeight: 700, mb: 2, fontSize: 13 }}>
               Catatan penting
@@ -85,7 +81,6 @@ export default function Footer() {
           </Grid>
         </Grid>
 
-        {/* Bottom Bar */}
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1.5}

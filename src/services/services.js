@@ -11,7 +11,6 @@ import {
   DEMO_LOCATIONS,
 } from "./demoData";
 
-// In-memory mutables for interactive demo fallback when backend is offline
 let localReports = [...DEMO_REPORTS];
 let localUsers = [...DEMO_USERS];
 let localDirectory = [...DEMO_DIRECTORY];
@@ -21,16 +20,12 @@ let localUniversities = [...DEMO_UNIVERSITIES];
 let localApplications = [...DEMO_UNIVERSITY_APPLICATIONS];
 let localLocations = [...DEMO_LOCATIONS];
 
-// List endpoints answer with { page, limit, total_items, total_pages, data }.
-// Demo fallbacks still answer with a bare array, so every caller reads the rows
-// through this and never has to branch on the shape.
 export function listRows(res) {
   if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;
   return [];
 }
 
-// Page metadata for the table footer; demo arrays look like one full page.
 export function listMeta(res) {
   if (Array.isArray(res)) {
     return {
@@ -54,8 +49,6 @@ const qs = (params) =>
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join("&");
 
-// Heatmap demo shape, used only when the backend is unreachable. Field names
-// mirror the documented response so callers never branch on the source.
 const DEMO_HEATMAP = (k) => ({
   success: true,
   data: {
@@ -102,9 +95,6 @@ const DEMO_HEATMAP = (k) => ({
   },
 });
 
-// One request builder for every heatmap namespace: the role decides the path
-// and the backend decides the campus from the JWT. Only an unreachable backend
-// falls back to demo rows; 400/401/403/404 are real answers.
 const requestHeatmap = async (path, { k = 5, university_id } = {}) => {
   const q = qs({ k, university_id });
   try {
@@ -115,7 +105,6 @@ const requestHeatmap = async (path, { k = 5, university_id } = {}) => {
   }
 };
 
-// Demo fallback needs plain fields; a FormData article body carries a file too.
 const toObject = (body) => {
   if (!(body instanceof FormData)) return body || {};
   const out = {};
@@ -130,7 +119,6 @@ export const authService = {
     try {
       return await api("/api/auth/login", { method: "POST", body });
     } catch (err) {
-      // Re-throw any HTTP errors from backend (400, 401, 403, etc.) so authentication is strictly enforced
       if (err?.status) {
         throw err;
       }
@@ -151,8 +139,6 @@ export const authService = {
       );
     }
   },
-  // A new account cannot log in until its email is confirmed; these two never
-  // fall back to a fake success, since only the server knows the token state.
   sendVerification: (username) =>
     api("/api/auth/verification/send", { method: "POST", body: { username } }),
   verifyEmail: (token) =>
@@ -161,11 +147,9 @@ export const authService = {
     try {
       await api("/api/auth/logout", { method: "POST" });
     } catch {
-      // Stateless JWT: jika backend tidak memiliki endpoint /logout, client-side token wipe sudah cukup
     }
     return { success: true };
   },
-  // Reporter/saksi only: affiliation for future reports, not Satgas access.
   updateUniversity: async (university_id) => {
     try {
       return await api("/api/auth/university", {
@@ -177,7 +161,6 @@ export const authService = {
       return { success: true, university_id };
     }
   },
-  // Second PIN that locks the report history list on this device.
   setHistoryLock: async (body) => {
     try {
       return await api("/api/auth/profile/history-lock", {
@@ -229,7 +212,6 @@ export const publicService = {
       return filtered;
     }
   },
-  // Campus incident points; used by the report form and the heat map.
   locations: async (university_id, params) => {
     if (!university_id) return [];
     const q = qs({ university_id, page: params?.page, limit: params?.limit });
@@ -240,7 +222,6 @@ export const publicService = {
       return [];
     }
   },
-  // Master wilayah Indonesia. Codes are strings (e.g. province "32", city "3273").
   provinces: async () => {
     try {
       return await api("/api/provinces");
@@ -263,14 +244,10 @@ export const publicService = {
     try {
       return await api(`/api/articles/${id}`);
     } catch (err) {
-      // Surface a real 404 instead of showing a different article's content
-      // under the requested id. Offline only falls back to local demo data.
       if (err?.status) throw err;
       return localArticles.find((a) => a.id === id) || localArticles[0];
     }
   },
-  // Master kategori pelaporan, publik dan read-only; dipakai dropdown lapor
-  // dan filter Satgas supaya keduanya selalu sama.
   incidentCategories: async () => {
     try {
       const res = await api("/api/incident-categories");
@@ -279,7 +256,6 @@ export const publicService = {
       return [];
     }
   },
-  // Unauthenticated variant, kept for the legacy public page.
   heatmap: async (k = 5, university_id) => {
     const q = qs({ k, university_id });
     try {
@@ -293,7 +269,6 @@ export const publicService = {
 };
 
 export const reportService = {
-  // Reporter/saksi heatmap: campus comes from the account, never from a picker.
   heatmap: (params) => requestHeatmap("/api/user/heatmap", params),
   create: async (formData) => {
     try {
@@ -332,13 +307,10 @@ export const reportService = {
       };
     }
   },
-  // Public tracking moved to /api/public/track; a wrong PIN answers 400 (not
-  // 401) so a logged-in session is never treated as expired.
   track: async (body) => {
     try {
       return await api("/api/public/track", { method: "POST", body });
     } catch (err) {
-      // A real backend answer (wrong PIN, unknown code) must reach the caller.
       if (err?.status) throw err;
       const match = localReports.find(
         (r) =>
@@ -355,7 +327,6 @@ export const reportService = {
       return match;
     }
   },
-  // Owner tracking for a signed-in reporter/saksi; no PIN needed.
   trackMine: async (case_code) => {
     try {
       return await api("/api/user/track", {
@@ -373,7 +344,6 @@ export const reportService = {
       return match;
     }
   },
-  // Metadata only: campus affiliation and history-lock state.
   myReportsInfo: async () => {
     try {
       return await api("/api/user/my-reports/info");
@@ -391,8 +361,6 @@ export const reportService = {
     try {
       return await api("/api/reports/delete", { method: "DELETE", body });
     } catch (err) {
-      // 401 (PIN salah), 404, 429 must reach the caller — a silent success
-      // would tell the reporter a report was deleted when it was not.
       if (err?.status) throw err;
       localReports = localReports.filter((r) => r.case_code !== body.case_code);
       return { success: true };
@@ -401,8 +369,6 @@ export const reportService = {
   mine: async (pin, params) => {
     const q = qs({ pin, page: params?.page, limit: params?.limit });
     try {
-      // 423 comes back when the history lock is active; the page turns that
-      // into the PIN prompt instead of treating it as an error.
       return await api(`/api/reports/my-reports${q ? `?${q}` : ""}`, {
         ...(pin ? { headers: { "X-History-Lock-PIN": pin } } : {}),
       });
@@ -440,22 +406,15 @@ export const vaultService = {
   },
 };
 
-// Reporter-side chat is PIN-authenticated, not JWT: the JWT on this route
-// returns 401 and the client would treat that as an expired session.
 export const chatService = {
   messages: async (params) => {
     try {
       return await api(`/api/chat/messages?${qs(params)}`);
     } catch (err) {
-      // A wrong PIN (401) or missing case must reach the caller; only an
-      // unreachable backend falls back to the demo conversation.
       if (err?.status) throw err;
       return localChatMessages;
     }
   },
-  // `attachment` is a File; the backend uploads it to Cloudinary (or local
-  // /uploads) and returns attachment_url/name/mime/size. FormData must go
-  // through untouched so the browser sets its own multipart boundary.
   send: async ({ attachment, ...body }) => {
     const payload = attachment ? new FormData() : body;
     if (attachment) {
@@ -487,8 +446,6 @@ export const chatService = {
       return newMsg;
     }
   },
-  // Explicit read receipt; the GET above already marks messages read, this is
-  // for callers that fetched elsewhere.
   read: async ({ case_code, pin }) => {
     try {
       return await api("/api/chat/read", {
@@ -500,7 +457,6 @@ export const chatService = {
       return { success: true, marked_count: 0 };
     }
   },
-  // SSE endpoint. EventSource cannot send headers, so the JWT rides in ?token=.
   streamUrl: ({ case_code, pin }) => {
     const params = new URLSearchParams({ case_code });
     if (pin) params.set("pin", pin);
@@ -511,8 +467,6 @@ export const chatService = {
 };
 
 export const satgasService = {
-  // Campus-wide aggregates from the Satgas account's own university. No
-  // university_id is sent; the server takes scope from the JWT.
   heatmap: (params) => requestHeatmap("/api/satgas/heatmap", params),
   stats: async () => {
     try {
@@ -533,7 +487,6 @@ export const satgasService = {
       };
     }
   },
-  // Returns the paginated envelope: { data, total_items, total_pages, ... }.
   reports: async (params) => {
     try {
       return await api(
@@ -582,8 +535,6 @@ export const satgasService = {
       };
     }
   },
-  // CSV export honours the filters on screen, so the file matches what the
-  // Satgas is looking at. The browser handles the download itself.
   downloadExport: async (params = {}) => {
     const token = getToken();
     const q = qs({
@@ -680,11 +631,7 @@ export const satgasService = {
   },
 };
 
-// Super Admin namespace. Admin Universitas lives at /api/admin/* and is
-// handled by campusAdminService below — the two must not be mixed.
 export const superAdminService = {
-  // Super Admin has no campus of its own, so `university_id` is required and
-  // the server answers 400 without it.
   heatmap: (params) => requestHeatmap("/api/superadmin/heatmap", params),
   stats: async () => {
     try {
@@ -694,8 +641,6 @@ export const superAdminService = {
       return DEMO_STATS;
     }
   },
-  // Path form scopes the list to one university; the bare list returns every user.
-  // Dates arrive as `created_at`; the local demo rows only carry `created_at_iso`.
   users: async (params) => {
     const universityId = params?.university_id;
     const q = qs({ page: params?.page, limit: params?.limit });
@@ -714,8 +659,6 @@ export const superAdminService = {
         : localUsers;
     }
   },
-  // `{id}` takes a user id for one user and a university id for that campus's
-  // list — the same route, told apart by the prefix of the id.
   userDetail: async (id) => {
     try {
       return await api(`/api/superadmin/users/${encodeURIComponent(id)}`);
@@ -733,8 +676,6 @@ export const superAdminService = {
         body: { user_id },
       });
     } catch (err) {
-      // A real answer from the server — including a 200 + success:false refusal
-      // — must reach the caller; only an unreachable backend uses demo data.
       if (err?.status || err?.data) throw err;
       const u = localUsers.find(
         (x) => x.id === user_id || x.user_id === user_id,
@@ -747,7 +688,6 @@ export const superAdminService = {
     try {
       return await api("/api/superadmin/users", { method: "POST", body });
     } catch (err) {
-      // 400 validation and 409 duplicate username must reach the form.
       if (err?.status) throw err;
       const newUser = {
         id: `usr-${Date.now()}`,
@@ -767,8 +707,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Direktori (Super Admin sees every university, or filters by one) ----
-  // The campus filter is a query param; the path form now means "one entry".
   directory: async (params) => {
     const q = qs({
       university_id: params?.university_id,
@@ -825,9 +763,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Artikel edukasi ----
-  // Body may be a FormData carrying an optional `thumbnail` file; the browser
-  // sets its own multipart boundary.
   createArticle: async (body) => {
     try {
       return await api("/api/superadmin/articles", { method: "POST", body });
@@ -846,8 +781,6 @@ export const superAdminService = {
       return localArticles.find((a) => String(a.id) === String(id)) || null;
     }
   },
-  // ---- Kategori artikel ----
-  // Names are the identifier, so every call URL-encodes them (spaces included).
   articleCategories: async () => {
     try {
       return await api("/api/superadmin/article-categories");
@@ -919,8 +852,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Kategori pelaporan kasus (master, dikelola Super Admin) ----
-  // Nama bukan key: kategori punya id sendiri dan nama bisa berubah.
   incidentCategories: async () => {
     try {
       return await api("/api/superadmin/incident-categories");
@@ -978,7 +909,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Kategori direktori bantuan (global atau per kampus) ----
   directoryCategories: async (params) => {
     const q = qs({ university_id: params?.university_id });
     try {
@@ -1039,7 +969,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Universitas & pengajuan kampus ----
   universityApplications: async (params) => {
     const q = qs({ page: params?.page, limit: params?.limit });
     try {
@@ -1096,8 +1025,6 @@ export const superAdminService = {
       return localUniversities;
     }
   },
-  // University creation also binds an existing `admin` account; both happen
-  // in one transaction on the server.
   createUniversity: async (body) => {
     try {
       return await api("/api/superadmin/universities", {
@@ -1151,9 +1078,6 @@ export const superAdminService = {
     }
   },
 
-  // ---- Universitas: detail gabungan (profil + admin + lokasi) ----
-  // Location CRUD moved to the campus admin; the Super Admin only reads the
-  // locations attached to a university here.
   universityDetail: async (id) => {
     try {
       return await api(`/api/superadmin/universities/${id}`);
@@ -1163,20 +1087,13 @@ export const superAdminService = {
     }
   },
 
-  // Verifies the SHA-256 audit chain end to end; no arguments, no local fallback
-  // that could claim a broken chain is intact.
   verifyAudit: async () => {
     return await api("/api/superadmin/audit/verify");
   },
 };
 
-// Admin Universitas namespace. Scope comes from the JWT, so no university_id
-// is sent; the backend rejects cross-campus access.
 export const campusAdminService = {
-  // Campus scope comes from the JWT, exactly like every other call here.
   heatmap: (params) => requestHeatmap("/api/admin/heatmap", params),
-  // ---- Kategori direktori: global read + kelola milik kampus sendiri ----
-  // Campus scope comes from the JWT, so nothing is passed here.
   directoryCategories: async () => {
     try {
       return await api("/api/admin/directory-categories");
@@ -1224,7 +1141,6 @@ export const campusAdminService = {
     }
   },
 
-  // Users belonging to this campus; scope comes from the JWT.
   users: async (params) => {
     const q = qs({ page: params?.page, limit: params?.limit });
     try {
@@ -1282,7 +1198,6 @@ export const campusAdminService = {
       return { success: true };
     }
   },
-  // Campus scope comes from the JWT; another campus's entry reads as 404.
   directoryEntry: async (id) => {
     try {
       return await api(`/api/admin/directory/${encodeURIComponent(id)}`);
@@ -1321,7 +1236,6 @@ export const campusAdminService = {
     }
   },
 
-  // Campus scope comes from the JWT; no university_id is sent.
   locations: async (params) => {
     const q = qs({ page: params?.page, limit: params?.limit });
     try {
@@ -1331,7 +1245,6 @@ export const campusAdminService = {
       return localLocations;
     }
   },
-  // Single location; a row from another campus answers 404.
   location: async (id) => {
     try {
       return await api(`/api/admin/locations/${encodeURIComponent(id)}`);
@@ -1376,7 +1289,6 @@ export const campusAdminService = {
     }
   },
 
-  // Own campus profile; the backend reads university_id from the JWT.
   university: async () => {
     try {
       return await api("/api/admin/university");
@@ -1385,7 +1297,6 @@ export const campusAdminService = {
       return localUniversities[0] || null;
     }
   },
-  // Aggregates for the campus only; scope is taken from the JWT, never a query.
   stats: async () => {
     try {
       return await api("/api/admin/stats");
@@ -1409,7 +1320,6 @@ export const campusAdminService = {
   },
 };
 
-// Public side of the university flow: template download + one-shot application.
 export const universityService = {
   templateUrl: () =>
     `${getApiBaseUrl()}/api/universities/applications/template`,
@@ -1420,7 +1330,6 @@ export const universityService = {
         body: formData,
       });
     } catch (err) {
-      // 400 validation, 409 duplicate name/username, 413 size — all real answers.
       if (err?.status) throw err;
       const app = {
         id: `una-${Date.now()}`,

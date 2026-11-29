@@ -17,6 +17,7 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TableContainer from "@mui/material/TableContainer";
 import { DocumentText, LogoutCurve, Lock1 } from "iconsax-react";
 import toast from "react-hot-toast";
 import MenuItem from "@mui/material/MenuItem";
@@ -47,7 +48,6 @@ function RiwayatContent() {
   const [universities, setUniversities] = useState([]);
   const [uniBusy, setUniBusy] = useState(false);
 
-  // History lock: 423 from the API means a PIN is needed before the list loads.
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [pinBusy, setPinBusy] = useState(false);
@@ -282,46 +282,47 @@ function RiwayatContent() {
 
       {items && items.length > 0 && (
         <Card sx={{ overflow: "hidden" }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Kode kasus</TableCell>
-                <TableCell>Kategori</TableCell>
-                <TableCell>Prioritas</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Dibuat</TableCell>
-                <TableCell align="right">Aksi</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {items.map((r) => (
-                <TableRow key={r.case_code}>
-                  <TableCell sx={{ fontWeight: 700 }}>{r.case_code}</TableCell>
-                  <TableCell>{r.incident_category || "—"}</TableCell>
-                  <TableCell>
-                    <PriorityChip value={r.priority_level} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusChip value={r.status} />
-                  </TableCell>
-                  <TableCell>{formatDate(r.created_at_iso)}</TableCell>
-                  <TableCell align="right">
-                    <Button
-                      size="small"
-                      component={Link}
-                      href={`/lacak?case_code=${encodeURIComponent(r.case_code)}`}
-                    >
-                      Detail
-                    </Button>
-                  </TableCell>
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 720 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Kode kasus</TableCell>
+                  <TableCell>Kategori</TableCell>
+                  <TableCell>Prioritas</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Dibuat</TableCell>
+                  <TableCell align="right">Aksi</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {items.map((r) => (
+                  <TableRow key={r.case_code}>
+                    <TableCell sx={{ fontWeight: 700 }}>{r.case_code}</TableCell>
+                    <TableCell>{r.incident_category || "—"}</TableCell>
+                    <TableCell>
+                      <PriorityChip value={r.priority_level} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusChip value={r.status} />
+                    </TableCell>
+                    <TableCell>{formatDate(r.created_at_iso)}</TableCell>
+                    <TableCell align="right">
+                      <Button
+                        size="small"
+                        component={Link}
+                        href={`/lacak?case_code=${encodeURIComponent(r.case_code)}`}
+                      >
+                        Detail
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Card>
       )}
 
-      {/* Affiliation is shown, not edited: the campus is fixed by the account. */}
       {universityName && (
         <Card sx={{ p: 3, mt: 4 }}>
           <Typography
@@ -335,7 +336,6 @@ function RiwayatContent() {
         </Card>
       )}
 
-      {/* Second PIN so a shared device does not reveal the report list. */}
       <Card sx={{ p: 3, mt: 3 }}>
         <Typography
           sx={{ fontWeight: 700, fontSize: 15, color: "#252538", mb: 0.5 }}

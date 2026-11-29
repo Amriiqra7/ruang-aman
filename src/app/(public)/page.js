@@ -156,7 +156,6 @@ const VAULT_FILES = [
 export default function Home() {
   return (
     <Box sx={{ width: "100%", overflow: "hidden" }}>
-      {/* SECTION 1: HERO (Figma Node 40:4743 / Section 1: paddingTop: 55px, paddingBottom: 74px) */}
       <Box
         sx={{
           bgcolor: "#FFFFFF",
@@ -167,7 +166,6 @@ export default function Home() {
           overflowY: "visible",
         }}
       >
-        {/* Decorative Wavy Bottom Right Vector from Figma (40:4698 hero_asset_bg_bottom) */}
         <Box
           component="svg"
           width="645"
@@ -203,9 +201,7 @@ export default function Home() {
             spacing={{ xs: 4, md: 3 }}
             sx={{ alignItems: { xs: "center", md: "flex-start" } }}
           >
-            {/* Left Column: Headline, Subtitle, Actions, Note (Figma Heading 1: paddingTop: 22px) */}
             <Grid size={{ xs: 12, md: 6 }} sx={{ pt: { xs: 1, md: "22px" } }}>
-              {/* Heading 1 */}
               <Box sx={{ mb: 2.5 }}>
                 <Typography
                   component="h1"
@@ -246,7 +242,6 @@ export default function Home() {
                     didengar.
                   </Typography>
 
-                  {/* Exact Brush Stroke Underline from Figma (stroke #F4DED9, width 7) */}
                   <Box
                     component="svg"
                     width="100%"
@@ -273,7 +268,6 @@ export default function Home() {
                 </Box>
               </Box>
 
-              {/* Subtitle */}
               <Typography
                 sx={{
                   fontSize: { xs: 16, md: 19 },
@@ -289,7 +283,6 @@ export default function Home() {
                 pendampingan. Semua dimulai sesuai kesiapanmu.
               </Typography>
 
-              {/* Action Buttons */}
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={2}
@@ -342,7 +335,6 @@ export default function Home() {
                 </Button>
               </Stack>
 
-              {/* Privacy Reassurance Note with Exact Shield Checkmark SVG from Figma */}
               <Stack
                 direction="row"
                 spacing={1.25}
@@ -384,7 +376,6 @@ export default function Home() {
               </Stack>
             </Grid>
 
-            {/* Right Column: Hero Visual with Tilted Mockup and 3 Badges */}
             <Grid
               size={{ xs: 12, md: 6 }}
               sx={{
@@ -399,14 +390,11 @@ export default function Home() {
         </Container>
       </Box>
 
-      {/* SECTION 2: 3 VALUE PROPOSITIONS (Figma Node 11:403) */}
       <Box sx={{ py: { xs: 5, md: 6 }, bgcolor: "#FBF8FD" }}>
         <Container maxWidth="lg">
           <Grid container spacing={3}>
             {VALUE_PROPS.map((item, idx) => (
               <Grid key={idx} size={{ xs: 12, md: 4 }}>
-                {/* Staggered by 70ms: a group of three reads as one motion
-                    instead of three independent pops. */}
                 <Reveal delay={idx * 70} style={{ height: "100%" }}>
                   <Paper
                     elevation={0}
@@ -463,7 +451,6 @@ export default function Home() {
         </Container>
       </Box>
 
-      {/* SECTION 3: PROSES YANG JELAS (Figma Node 11:404 / bg: #FFFDF5, connected horizontal flow) */}
       <Box
         id="cara-kerja"
         sx={{ py: { xs: 8, md: "90px" }, bgcolor: "#FFFDF5" }}
@@ -515,7 +502,6 @@ export default function Home() {
             </Typography>
           </Box>
 
-          {/* Connected Horizontal Flow of 4 Steps (Figma Node 11:236) */}
           <Stack
             direction={{ xs: "column", md: "row" }}
             spacing={{ xs: 3, md: 0 }}
@@ -536,7 +522,6 @@ export default function Home() {
                   width: { xs: "100%", md: "auto" },
                 }}
               >
-                {/* Step Item: Circle + Title + Desc */}
                 <Stack
                   direction="row"
                   spacing={1.75}
@@ -592,7 +577,6 @@ export default function Home() {
                   </Box>
                 </Stack>
 
-                {/* Arrow Icon between steps */}
                 {idx < STEPS.length - 1 && (
                   <Box
                     component="svg"
@@ -622,7 +606,6 @@ export default function Home() {
         </Container>
       </Box>
 
-      {/* SECTION 4: LAPORAN TERPANDU (Figma Node 11:405 / bg: #FFFFFF, Browser Mockup Window) */}
       <Box sx={{ py: { xs: 8, md: "100px" }, bgcolor: "#FFFFFF" }}>
         <Container maxWidth="lg">
           <Grid
@@ -722,8 +705,6 @@ export default function Home() {
                 ))}
               </Stack>
 
-              {/* Response-time promise sits with the checklist so a reporter
-                  knows when to expect a first reply before they submit. */}
               <Stack
                 direction="row"
                 spacing={1.25}
@@ -795,7 +776,6 @@ export default function Home() {
               </Button>
             </Grid>
 
-            {/* Right: Browser Window Mockup from Figma (Node 11:268, tilted 1deg to right) */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
                 elevation={0}
@@ -809,7 +789,6 @@ export default function Home() {
                   transition: "transform 0.2s ease",
                 }}
               >
-                {/* Browser Window Header Chrome */}
                 <Box
                   sx={{
                     height: 42,
@@ -821,7 +800,6 @@ export default function Home() {
                     position: "relative",
                   }}
                 >
-                  {/* 3 Window Dots */}
                   <Stack
                     direction="row"
                     spacing={0.75}
@@ -853,7 +831,6 @@ export default function Home() {
                     />
                   </Stack>
 
-                  {/* Address Bar Pill */}
                   <Box
                     sx={{
                       width: 208,
@@ -878,7 +855,6 @@ export default function Home() {
                   </Box>
                 </Box>
 
-                {/* Window Content */}
                 <Box sx={{ p: { xs: 2.5, sm: "30px 38px 32px 38px" } }}>
                   <Stack
                     direction="row"
@@ -1035,7 +1011,6 @@ export default function Home() {
         </Container>
       </Box>
 
-      {/* SECTION 5: BRANKAS BUKTI DIGITAL (Figma Node 11:309 / bg: #F0F6F2 mint) */}
       <Box sx={{ py: { xs: 8, md: "90px" }, bgcolor: "#F0F6F2" }}>
         <Container maxWidth="lg">
           <Grid
@@ -1043,7 +1018,6 @@ export default function Home() {
             spacing={{ xs: 6, md: 8 }}
             sx={{ alignItems: "center" }}
           >
-            {/* Left: Vault files card (Figma Node 11:311, tilted -1deg to left) */}
             <Grid size={{ xs: 12, md: 6 }} sx={{ order: { xs: 2, md: 1 } }}>
               <Box
                 sx={{
@@ -1058,7 +1032,6 @@ export default function Home() {
                   transition: "transform 0.2s ease",
                 }}
               >
-                {/* Header (Figma Node 11:312) */}
                 <Stack
                   direction="row"
                   sx={{
@@ -1112,7 +1085,6 @@ export default function Home() {
                   </Typography>
                 </Stack>
 
-                {/* 3 File Rows separated by borderTop (Figma Node 11:323, 11:339, 11:355) */}
                 <Box sx={{ width: "100%" }}>
                   {VAULT_FILES.map((file, idx) => (
                     <Box
@@ -1130,7 +1102,6 @@ export default function Home() {
                         spacing={1.5}
                         sx={{ alignItems: "center" }}
                       >
-                        {/* File icon in rounded box (Figma 37x37, r:9) */}
                         <Box
                           component="svg"
                           width="37"
@@ -1196,7 +1167,6 @@ export default function Home() {
                         </Box>
                       </Stack>
 
-                      {/* Shield checkmark icon (Figma Node 11:336) */}
                       <Box
                         component="svg"
                         width="19"
@@ -1225,7 +1195,6 @@ export default function Home() {
               </Box>
             </Grid>
 
-            {/* Right: Copy & CTA (Figma Node 11:372) */}
             <Grid size={{ xs: 12, md: 6 }} sx={{ order: { xs: 1, md: 2 } }}>
               <Box sx={{ maxWidth: 517 }}>
                 <Typography
@@ -1290,7 +1259,6 @@ export default function Home() {
         </Container>
       </Box>
 
-      {/* SECTION 6: KERJA SAMA UNIVERSITAS */}
       <Box sx={{ py: { xs: 8, md: "90px" }, bgcolor: "#FFFFFF" }}>
         <Container maxWidth="lg">
           <Box
@@ -1308,7 +1276,6 @@ export default function Home() {
               alignItems: "start",
             }}
           >
-            {/* Left: argument + CTA */}
             <Box>
               <Typography
                 sx={{
@@ -1379,7 +1346,6 @@ export default function Home() {
               </Stack>
             </Box>
 
-            {/* Right: concrete steps, no marketing filler */}
             <Box
               id="alur-kerja-sama"
               component="ol"

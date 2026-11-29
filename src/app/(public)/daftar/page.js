@@ -51,7 +51,6 @@ export default function DaftarPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // Set once the account exists but still needs its email confirmed.
   const [registered, setRegistered] = useState(null);
 
   useEffect(() => {
@@ -82,7 +81,6 @@ export default function DaftarPage() {
       setError("Konfirmasi kata sandi tidak cocok.");
       return;
     }
-    // The backend now requires all six fields.
     if (!form.display_name.trim()) {
       setError("Nama tampilan wajib diisi. Nama samaran diperbolehkan.");
       return;
@@ -128,14 +126,11 @@ export default function DaftarPage() {
       return;
     }
 
-    // A new account has no session until its email is confirmed, so the form
-    // hands off to the verification screen instead of logging in.
     if (result?.verification_email_sent !== false || !result?.token) {
       setRegistered({ username: trimmedUser, sent: result?.verification_email_sent !== false });
       return;
     }
 
-    // Older backend revision: registers and hands back a token straight away.
     setToken(result.token);
     const loginRes = await withToast(
       login({ username: trimmedUser, password: form.password }),
@@ -265,7 +260,6 @@ export default function DaftarPage() {
             bgcolor: "#FFFFFF",
           }}
         >
-          {/* Top row: brand left, exit right */}
           <Box
             sx={{
               display: "flex",
@@ -297,7 +291,6 @@ export default function DaftarPage() {
             </Tooltip>
           </Box>
 
-          {/* Header branding */}
           <Box sx={{ mt: 3, mb: 3, textAlign: "center" }}>
             <Typography
               variant="h2"
@@ -324,7 +317,6 @@ export default function DaftarPage() {
             </Typography>
           </Box>
 
-          {/* Registration Form */}
           <Box component="form" onSubmit={submit}>
             <Stack spacing={2}>
               <Field

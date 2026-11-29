@@ -9,15 +9,7 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import { TextBold, TextItalic, TextUnderline, TextalignLeft, TextalignCenter, TextalignRight, RowVertical, Link2, RotateLeft, RotateRight } from 'iconsax-react';
-import { C } from '@/components/dashboard/PortalUI';
-
-// A contentEditable rich text field driven by document.execCommand.
-//
-// ponytail: execCommand is deprecated but still supported by every browser we
-// target, and it is the whole editor in ~100 lines with no dependency. The
-// ceiling is real: no table support, no paste sanitising beyond the browser's
-// own. If the editor needs to grow past headings/lists/links, move to TipTap
-// or Lexical rather than adding more commands here.
+import { C } from '@/components/dashboard/ShellUI';
 
 const BLOCKS = [
   { value: 'p', label: 'Paragraf' },
@@ -40,7 +32,6 @@ function ToolButton({ title, onClick, active, children }) {
     <Tooltip title={title}>
       <IconButton
         size="small"
-        // mousedown is prevented so the selection survives the click.
         onMouseDown={(e) => e.preventDefault()}
         onClick={onClick}
         aria-label={title}
@@ -60,9 +51,6 @@ function ToolButton({ title, onClick, active, children }) {
 
 export default function RichTextEditor({ value, onChange, placeholder = 'Tulis isi artikel…' }) {
   const ref = useRef(null);
-  // The DOM is the source of truth while typing. Re-syncing innerHTML on every
-  // keystroke would move the caret, so it is only written when the incoming
-  // value differs from what the editor already holds (load, reset, undo).
   useEffect(() => {
     if (!ref.current) return;
     if (ref.current.innerHTML !== (value || '')) ref.current.innerHTML = value || '';

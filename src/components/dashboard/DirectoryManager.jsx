@@ -44,9 +44,8 @@ import {
   secondaryBtnSx,
   tableBodyCellSx,
   tableHeadCellSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
-// Seed only: the live list is `help_directory_categories`.
 const CATEGORIES = [
   'Satgas PPKS',
   'Konselor & Psikolog',
@@ -56,9 +55,6 @@ const CATEGORIES = [
   'Rumah Aman',
 ];
 
-// Shared by Super Admin (/api/superadmin/directory) and campus Admin
-// (/api/admin/directory). Campus scope comes from the JWT, so its UI hides the
-// university selector entirely.
 export default function DirectoryManager({ service, lockUniversity = false, universityId = '', basePath = '/admin/direktori' }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
@@ -69,8 +65,6 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
   const [universityFilter, setUniversityFilter] = useUniversityFilter('direktori');
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
-  // Filter options come from the category master, not the row values, so a
-  // brand-new category is selectable before the first service uses it.
   const [categories, setCategories] = useState(CATEGORIES);
 
   useEffect(() => {
@@ -92,7 +86,6 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
   );
 
   useEffect(() => {
-    // Campus admins cannot list universities; their scope is the JWT.
     if (lockUniversity) return;
     service
       .universities({ limit: 100 })
@@ -101,14 +94,10 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
   }, [lockUniversity, service]);
 
   const load = () => {
-    // Super Admin must pick a campus before any directory rows load; campus
-    // admin scope comes from its JWT and is always present.
     if (!lockUniversity && !universityFilter) {
       setRows(null);
       return;
     }
-    // Campus admin reads the public list for its own university; Super Admin
-    // uses the admin namespace and may filter.
     const params = lockUniversity
       ? { university_id: universityId, page, limit: 20 }
       : { university_id: universityFilter, page, limit: 20 };
@@ -128,7 +117,6 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
     load();
   }, [universityFilter, page]);
 
-  // A new campus means a new result set; start it from page one.
   useEffect(() => {
     setPage(1);
   }, [universityFilter]);
@@ -159,14 +147,10 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
     });
   }, [rows, categoryFilter, search]);
 
-  // "Reset" clears the table filters only; the campus stays chosen, and the
-  // separate action below is what changes it.
   const hasFilter = Boolean(search || categoryFilter);
 
   return (
     <Box>
-      {/* Super Admin must choose a campus first; until then the page shows one
-          centred selector and nothing else (no toolbar, no empty table). */}
       {!lockUniversity && !universityFilter ? (
         <UniversityPickerPanel
           value={universityFilter}
@@ -197,13 +181,12 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
 
       <SurfaceCard noPadding>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction="row"
           spacing={1.25}
-          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}` }}
+          sx={{ p: 2, borderBottom: `1px solid ${C.hairline}`, overflowX: 'auto', minWidth: 0 }}
         >
           <TextField
             size="small"
-            fullWidth
             placeholder="Cari nama lembaga, kota, atau kontak"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -216,7 +199,7 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
                 ),
               },
             }}
-            sx={inputSx}
+            sx={{ ...inputSx, flex: "1 1 220px", minWidth: 220 }}
           />
           <FilterSelect
             value={categoryFilter}
@@ -259,16 +242,16 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
               <TableHead>
                 <TableRow>
                   <TableCell sx={tableHeadCellSx}>Nama lembaga</TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Tipe layanan
                   </TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', md: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Kontak
                   </TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', md: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Wilayah
                   </TableCell>
-                  <TableCell sx={{ ...tableHeadCellSx, display: { xs: 'none', sm: 'table-cell' } }}>
+                  <TableCell sx={{ ...tableHeadCellSx, display: "table-cell" }}>
                     Status
                   </TableCell>
                   <TableCell sx={{ ...tableHeadCellSx, textAlign: 'right' }}>Aksi</TableCell>
@@ -288,24 +271,18 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
                       <Typography sx={{ fontSize: '0.72rem', color: C.meta, mt: 0.25 }}>
                         {[r.category, r.city_or_unit].filter(Boolean).join(' · ')}
                       </Typography>
-                      <Box sx={{ mt: 0.75, display: { xs: 'block', sm: 'none' } }}>
-                        <StatusDotBadge
-                          label={r.is_emergency ? 'Darurat' : 'Aktif'}
-                          tone={r.is_emergency ? 'danger' : 'success'}
-                        />
-                      </Box>
                     </TableCell>
                     <TableCell
                       sx={{
                         ...tableBodyCellSx,
                         color: C.muted,
-                        display: { xs: 'none', sm: 'table-cell' },
+                        display: "table-cell",
                       }}
                     >
                       {r.category || 'Umum'}
                     </TableCell>
                     <TableCell
-                      sx={{ ...tableBodyCellSx, display: { xs: 'none', md: 'table-cell' } }}
+                      sx={{ ...tableBodyCellSx, display: "table-cell" }}
                     >
                       {r.phone || r.whatsapp ? (
                         <Box component="span" sx={monoTextSx}>
@@ -321,13 +298,13 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
                       sx={{
                         ...tableBodyCellSx,
                         color: C.muted,
-                        display: { xs: 'none', md: 'table-cell' },
+                        display: "table-cell",
                       }}
                     >
                       {r.city_or_unit || 'Semua wilayah'}
                     </TableCell>
                     <TableCell
-                      sx={{ ...tableBodyCellSx, display: { xs: 'none', sm: 'table-cell' } }}
+                      sx={{ ...tableBodyCellSx, display: "table-cell" }}
                     >
                       <StatusDotBadge
                         label={r.is_emergency ? 'Darurat' : 'Aktif'}
@@ -371,8 +348,6 @@ export default function DirectoryManager({ service, lockUniversity = false, univ
       </SurfaceCard>
         </>
       )}
-
-
 
       <Dialog
         open={Boolean(confirm)}

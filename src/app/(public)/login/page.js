@@ -93,8 +93,6 @@ function LoginFormContent() {
       router.push(HOME_BY_ROLE[result?.role] || "/riwayat");
       return;
     }
-    // 403 now covers both a deactivated account and an unconfirmed email, so the
-    // server's own sentence is shown when it has one.
     setError(
       err?.status === 403
         ? err?.message ||
@@ -128,7 +126,6 @@ function LoginFormContent() {
             bgcolor: "#FFFFFF",
           }}
         >
-          {/* Top row: brand left, exit right */}
           <Box
             sx={{
               display: "flex",
@@ -157,7 +154,6 @@ function LoginFormContent() {
             </Tooltip>
           </Box>
 
-          {/* Header branding */}
           <Box sx={{ mt: 3.5, mb: 3.5, textAlign: "center" }}>
             <Typography
               variant="h2"
@@ -201,7 +197,6 @@ function LoginFormContent() {
             </Alert>
           )}
 
-          {/* Login Form */}
           <Box component="form" onSubmit={submit} autoComplete="off">
             <Stack spacing={2.25}>
               <Box>

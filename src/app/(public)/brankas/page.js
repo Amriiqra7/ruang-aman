@@ -139,9 +139,6 @@ export default function BrankasPage() {
           </Typography>
         </Stack>
 
-        {/* Plain-language storage notice. The file lives on the server under an
-            unguessable key, not in the browser, so say that rather than imply
-            it is only local. */}
         <Box
           sx={{
             mt: 2,

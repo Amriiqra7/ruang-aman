@@ -60,14 +60,11 @@ const STATUS_FLOW = ['Diterima', 'Ditinjau', 'Dalam Pendampingan', 'Selesai'];
 const formatShort = (iso) =>
   iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '—';
 
-// Backend returns status_history newest-first; the timeline reads oldest-first.
 const formatFull = (iso) =>
   iso
     ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
     : '—';
 
-// Oldest entry = report received, newest entry = last update. The track
-// response carries no created_at/updated_at, so both come from the history.
 const buildTimeline = (report) => {
   const history = Array.isArray(report?.status_history) ? report.status_history : null;
   if (!history) return { steps: DEMO_STEPS, updates: DEMO_UPDATES, progress: 50 };
@@ -120,9 +117,6 @@ function LacakContent() {
       setReport(data);
       toast.success('Laporan ditemukan.');
     } catch (err) {
-      // Only fall back to the demo report when the backend is unreachable.
-      // A 400/401/404 is a real answer: faking a report would hide a wrong PIN.
-      // The backend answers a wrong PIN with 400, not 401.
       if (!err?.status) {
         setReport({
           case_code: caseCode,
@@ -143,8 +137,6 @@ function LacakContent() {
     }
   }, []);
 
-  // Opened from Riwayat: the case code is in the URL and the signed-in
-  // session proves ownership, so this path needs no PIN.
   useEffect(() => {
     if (!codeParam) return;
     let alive = true;
@@ -164,9 +156,6 @@ function LacakContent() {
     };
   }, [codeParam]);
 
-  // Manual entry is never prefilled: a refresh must start blank, so nothing
-  // is auto-filled and no tracking attempt is spent on page load.
-
   const handleTrack = async (e) => {
     e?.preventDefault();
     if (!code || !pin) return;
@@ -174,8 +163,6 @@ function LacakContent() {
     const trimmedCode = code.trim().toUpperCase();
     const trimmedPin = pin.trim();
 
-    // Credentials stay in memory only; putting the PIN in the URL would leave
-    // it in browser history.
     await loadReportData(trimmedCode, trimmedPin);
   };
 
@@ -183,7 +170,7 @@ function LacakContent() {
     setReport(null);
     setCode('');
     setPin('');
-    router.replace('/lacak', { scroll: false });
+    router.replace('/lacak');
   };
 
   const handleDelete = async () => {
@@ -201,9 +188,6 @@ function LacakContent() {
     if (ok) handleReset();
   };
 
-  // ==========================================
-  // VIEW 1: CASE DASHBOARD (Figma Frame 21:2627)
-  // ==========================================
   if (report) {
     const { steps, updates, progress, receivedAt, updatedAt } = buildTimeline(report);
     return (
@@ -211,10 +195,8 @@ function LacakContent() {
         <Navbar />
 
         <Box sx={{ flex: 1, pb: 10 }}>
-          {/* Top Back Link & Header */}
           <Box sx={{ bgcolor: '#FFFFFF', borderBottom: '1px solid #E7E3EB', pt: 3.5, pb: 4.5 }}>
             <Container maxWidth="lg">
-              {/* Back Link */}
               <Box sx={{ mb: 2.5 }}>
                 <Button
                   onClick={handleReset}
@@ -233,7 +215,6 @@ function LacakContent() {
                 </Button>
               </Box>
 
-              {/* Title & Open Message Action Row */}
               <Stack
                 direction={{ xs: 'column', md: 'row' }}
                 spacing={2.5}
@@ -279,8 +260,6 @@ function LacakContent() {
                   >
                     Buka Pesan
                   </Button>
-                  {/* Deleting needs the PIN; a session-opened report has none,
-                      so the action is hidden rather than failing. */}
                   {pin.trim() && (
                     <Button
                       onClick={() => setConfirmDelete(true)}
@@ -304,7 +283,6 @@ function LacakContent() {
                 </Stack>
               </Stack>
 
-              {/* Unified Purple Metadata Bar (Figma Node 21:2627) */}
               <Box
                 sx={{
                   mt: 3.5,
@@ -367,9 +345,7 @@ function LacakContent() {
             </Container>
           </Box>
 
-          {/* Main Dashboard Cards */}
           <Container maxWidth="lg" sx={{ mt: 4.5 }}>
-            {/* Horizontal Timeline Card */}
             <Paper
               elevation={0}
               sx={{
@@ -387,9 +363,7 @@ function LacakContent() {
                 Status menunjukkan tahap penanganan saat ini dan tidak menjanjikan hasil tertentu.
               </Typography>
 
-              {/* 4 Steps Horizontal Circle Timeline */}
               <Box sx={{ position: 'relative', px: { xs: 1, md: 4 } }}>
-                {/* Horizontal Gray Track */}
                 <Box
                   sx={{
                     position: 'absolute',
@@ -401,8 +375,6 @@ function LacakContent() {
                     zIndex: 0,
                   }}
                 />
-                {/* Green Active Progress Bar — width follows the current stage.
-                    Track spans left/right 12%, i.e. 76% of this box. */}
                 <Box
                   sx={{
                     position: 'absolute',
@@ -449,9 +421,7 @@ function LacakContent() {
               </Box>
             </Paper>
 
-            {/* Two Column Layout: Feed (Left) & Support Widgets (Right) */}
             <Grid container spacing={3.5}>
-              {/* Left Column: Activity History */}
               <Grid size={{ xs: 12, md: 8 }}>
                 <Paper
                   elevation={0}
@@ -481,7 +451,6 @@ function LacakContent() {
                           alignItems: 'flex-start',
                         }}
                       >
-                        {/* History Icon */}
                         <Box
                           sx={{
                             width: 36,
@@ -516,7 +485,6 @@ function LacakContent() {
                   </Stack>
                 </Paper>
 
-                {/* Bukti terhubung: tracking publik kini mengembalikan evidence_files. */}
                 {Array.isArray(report.evidence_files) && report.evidence_files.length > 0 && (
                   <Paper
                     elevation={0}
@@ -567,10 +535,8 @@ function LacakContent() {
                 )}
               </Grid>
 
-              {/* Right Column: Widgets */}
               <Grid size={{ xs: 12, md: 4 }}>
                 <Stack spacing={2.5}>
-                  {/* Widget 1: Chat Card */}
                   <Paper
                     elevation={0}
                     sx={{
@@ -620,7 +586,6 @@ function LacakContent() {
                     </Button>
                   </Paper>
 
-                  {/* Widget 2: Support Services */}
                   <Paper
                     elevation={0}
                     sx={{
@@ -704,9 +669,6 @@ function LacakContent() {
     );
   }
 
-  // ==========================================
-  // VIEW 2: TRACK ACCESS (Figma Frame 20:3)
-  // ==========================================
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAFC', display: 'flex', flexDirection: 'column' }}>
       <QuietHeader subtitle="Pelaporan Terpandu" clean />
@@ -728,7 +690,6 @@ function LacakContent() {
             textAlign: 'center',
           }}
         >
-          {/* Header Title Section inside Card */}
           <Typography
             sx={{
               fontSize: 11,
@@ -759,7 +720,6 @@ function LacakContent() {
             Masukkan kode laporan dan PIN yang kamu simpan setelah mengirim laporan.
           </Typography>
 
-          {/* Form Fields */}
           <Stack spacing={2.5} sx={{ textAlign: 'left' }}>
             <Box>
               <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#252538', mb: 0.75 }}>
@@ -866,7 +826,6 @@ function LacakContent() {
             </Button>
           </Stack>
 
-          {/* Bottom Info Box inside Card */}
           <Box
             sx={{
               mt: 3.5,

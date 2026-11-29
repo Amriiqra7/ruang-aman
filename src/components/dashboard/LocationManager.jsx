@@ -27,12 +27,10 @@ import {
   inputSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from './PortalUI';
+} from './ShellUI';
 
 const EMPTY = { name: '', latitude: '', longitude: '', description: '', areaRadius: '120' };
 
-// Split view: the map on the left shows every campus location, the panel on the
-// right lists them and hosts the add/edit form in place of a separate route.
 export default function LocationManager({ service, showUniversityFilter = false }) {
   const [rows, setRows] = useState(null);
   const [universities, setUniversities] = useState([]);
@@ -43,10 +41,7 @@ export default function LocationManager({ service, showUniversityFilter = false 
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
-  // The panel mode is a separate value from the open flag: the map must stay
-  // mounted while switching detail → edit → back, or every switch refetches
-  // tiles and the camera jumps.
-  const [panel, setPanel] = useState(null); // { mode: 'view'|'edit'|'new', row }
+  const [panel, setPanel] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
 
@@ -60,8 +55,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
         .catch(() => setUniversities([]));
       return;
     }
-    // Campus scope: the profile gives the map centre, the allowed radius and
-    // the bound every location radius must stay under.
     service
       .university()
       .then((res) => {
@@ -77,7 +70,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
   }, [service, showUniversityFilter]);
 
   const load = () => {
-    // The map draws every loaded row, so the page size stays generous.
     const params =
       showUniversityFilter && universityFilter
         ? { university_id: universityFilter, page, limit: 100 }
@@ -125,7 +117,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
     setPanel({ mode: 'edit', row });
   };
 
-  // A click on empty map space starts a new location at that point.
   const handleMapPick = (lat, lng) => {
     if (panel?.mode === 'edit' || panel?.mode === 'new') {
       setForm((f) => ({
@@ -190,8 +181,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
     panel?.mode === 'edit' || panel?.mode === 'new'
       ? Number(form.areaRadius) || 120
       : 0;
-  // In view mode the selected row's circle is drawn from its own radius, so
-  // the pin on the map matches what the detail panel says.
   const activeRadius =
     panel?.mode === 'view' ? Number(panel.row?.radius) || 0 : 0;
 
@@ -211,7 +200,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
           alignItems: 'start',
         }}
       >
-        {/* Map: whole campus, every location, click to inspect or add. */}
         <SurfaceCard noPadding>
           <Box sx={{ p: 2 }}>
             <MapPicker
@@ -223,8 +211,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
               campusArea={campusArea}
               onPick={handleMapPick}
               onAreaClick={openView}
-              // Adding or editing must not move the camera: the campus view
-              // stays where it was while the panel changes.
               fitToPoint={panel?.mode !== 'edit' && panel?.mode !== 'new'}
               height={520}
             />
@@ -235,7 +221,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
           </Box>
         </SurfaceCard>
 
-        {/* Right panel: list, detail, or the add/edit form. */}
         <SurfaceCard
           title={
             panel?.mode === 'edit'
@@ -377,8 +362,6 @@ export default function LocationManager({ service, showUniversityFilter = false 
                     sx={inputSx}
                   />
                 </LabeledField>
-                {/* The card header's Tutup is this form's cancel; a second
-                    cancel button under the fields only duplicated it. */}
                 <Button type="submit" variant="contained" disabled={busy} sx={primaryBtnSx}>
                   {busy ? 'Menyimpan…' : 'Simpan'}
                 </Button>

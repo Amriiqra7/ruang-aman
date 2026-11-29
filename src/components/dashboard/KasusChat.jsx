@@ -10,10 +10,8 @@ import IconButton from '@mui/material/IconButton';
 import { Send2, TickCircle, DocumentDownload } from 'iconsax-react';
 import { chatService, formatDate } from '@/services/services';
 import { withToast } from '@/services/toastAction';
-import { C, EmptyState, SurfaceCard, inputSx } from './PortalUI';
+import { C, EmptyState, SurfaceCard, inputSx } from './ShellUI';
 
-// Chat lives on its own page: it polls, so keeping it inside the case detail
-// rebuilt the whole record every eight seconds and pushed the page around.
 export default function KasusChat({ caseCode }) {
   const [messages, setMessages] = useState(null);
   const [input, setInput] = useState('');
@@ -33,8 +31,6 @@ export default function KasusChat({ caseCode }) {
     return () => clearInterval(interval);
   }, [load]);
 
-  // New messages land at the bottom; scroll only that far so reading history
-  // is never interrupted.
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages?.length]);
@@ -129,8 +125,6 @@ export default function KasusChat({ caseCode }) {
                       ))}
                     {m.message}
                   </Box>
-                  {/* The GET marks incoming messages read, so this reflects
-                      whether the reporter has opened the reply. */}
                   {mine && (
                     <Stack
                       direction="row"

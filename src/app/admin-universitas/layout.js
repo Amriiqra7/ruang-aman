@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import { People, FolderOpen, Location, Map1 } from 'iconsax-react';
 import RoleGuard from '@/components/common/RoleGuard';
-import PortalShell from '@/components/dashboard/PortalShell';
+import AppShell from '@/components/dashboard/AppShell';
 
 const NAV = [
   { href: '/admin-universitas/satgas', label: 'Satgas kampus', icon: People },
@@ -17,9 +17,9 @@ export default function CampusAdminLayout({ children }) {
   return (
     <RoleGuard roles={['admin']}>
       <Suspense fallback={null}>
-        <PortalShell nav={NAV} roleLabel="Admin kampus">
+        <AppShell nav={NAV} roleLabel="Admin kampus">
           {children}
-        </PortalShell>
+        </AppShell>
       </Suspense>
     </RoleGuard>
   );

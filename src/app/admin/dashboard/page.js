@@ -10,10 +10,8 @@ import { People, DocumentText, Warning2, Chart2 } from "iconsax-react";
 import { superAdminService, campusAdminService } from "@/services/services";
 import { useAuth } from "@/context/AuthContext";
 import { FilterSelect } from "@/components/dashboard/FilterSelect";
-import { C, SurfaceCard } from "@/components/dashboard/PortalUI";
+import { C, SurfaceCard } from "@/components/dashboard/ShellUI";
 
-// Every figure on this page comes from GET /api/superadmin/stats; nothing else
-// is fetched, so the numbers can never disagree with each other.
 function StatCard({
   icon: Icon,
   label,
@@ -76,8 +74,6 @@ function StatCard({
   );
 }
 
-// One distribution as a column chart; the tallest column sets the scale so
-// small counts stay visible.
 function BarChart({ title, data, tone = C.plum }) {
   const entries = Object.entries(data || {}).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...entries.map(([, n]) => Number(n) || 0));
@@ -178,8 +174,6 @@ export default function AdminDashboardPage() {
 
   useEffect(() => setMounted(true), []);
 
-  // A campus Admin has no per-campus list — that is a Super Admin view — so
-  // its figures come from the campus stats endpoint, scoped by the JWT.
   const isCampusAdmin = user?.role === "admin";
 
   useEffect(() => {
@@ -197,8 +191,6 @@ export default function AdminDashboardPage() {
     };
   }, [isCampusAdmin]);
 
-  // One request carries both the global totals and per-campus breakdown, so
-  // the campus filter swaps the visible figures without another round trip.
   const perUniversity = rawStats?.per_university || [];
   const stats = useMemo(() => {
     if (!rawStats) return null;
@@ -225,7 +217,6 @@ export default function AdminDashboardPage() {
           background: `linear-gradient(115deg, ${C.plum} 0%, #6B62A3 55%, #8B82C4 100%)`,
         }}
       >
-        {/* Decorative arcs, purely visual. */}
         <Box
           aria-hidden
           sx={{
@@ -298,7 +289,6 @@ export default function AdminDashboardPage() {
               alignItems: { sm: "center" },
               justifyContent: "space-between",
               mb: 2,
-              // Only a Super Admin can switch campus.
               display: isCampusAdmin ? "none" : "flex",
             }}
           >

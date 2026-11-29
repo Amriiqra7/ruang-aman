@@ -40,9 +40,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const { user, ready, logout } = useAuth();
-  // Staff roles work inside their portal; reporting and tracking are not theirs.
   const isStaff = ["satgas", "admin", "super_admin"].includes(user?.role);
-  // Links flagged requiresAuth stay out of the bar until the session is read.
   const links = NAV_LINKS.filter((l) => !l.requiresAuth || (ready && user));
 
   const handleLogout = async () => {
@@ -74,10 +72,8 @@ export default function Navbar() {
             justifyContent: "space-between",
           }}
         >
-          {/* Brand Logo */}
           <RuangAmanLogo />
 
-          {/* Center Links (Figma: width 361px, gap 28px, font 13px Inter 600) */}
           <Stack
             direction="row"
             sx={{
@@ -97,6 +93,7 @@ export default function Navbar() {
                   key={link.href}
                   component={Link}
                   href={link.href}
+                  transitionTypes={["ra-nav-forward"]}
                   sx={{
                     position: "relative",
                     textDecoration: "none",
@@ -133,7 +130,6 @@ export default function Navbar() {
             })}
           </Stack>
 
-          {/* Action Buttons */}
           <Stack
             direction="row"
             sx={{
@@ -143,8 +139,6 @@ export default function Navbar() {
             }}
           >
             {user ? (
-              // One account dropdown keeps the bar calm: identity first, then
-              // the portal link and logout, instead of three separate buttons.
               <>
                 <Button
                   onClick={(e) => setMenuAnchor(e.currentTarget)}
@@ -307,8 +301,6 @@ export default function Navbar() {
                 </Menu>
               </>
             ) : (
-              // Guest: "Mulai Melapor" is the outline dropdown; the solid
-              // button is for signing in.
               <>
                 <Button
                   onClick={(e) => setMenuAnchor(e.currentTarget)}
@@ -421,7 +413,6 @@ export default function Navbar() {
             )}
           </Stack>
 
-          {/* Mobile hamburger menu toggle */}
           <IconButton
             onClick={() => setOpen(true)}
             sx={{ ml: "auto", display: { md: "none" }, color: "#252538" }}
@@ -445,7 +436,6 @@ export default function Navbar() {
         </Toolbar>
       </Container>
 
-      {/* Mobile Drawer */}
       <Drawer anchor="right" open={open} onClose={() => setOpen(false)}>
         <Box sx={{ width: 280, p: 3 }}>
           <Stack
@@ -482,6 +472,7 @@ export default function Navbar() {
                 component={Link}
                 href={link.href}
                 onClick={() => setOpen(false)}
+                transitionTypes={["ra-nav-forward"]}
                 sx={{
                   justifyContent: "flex-start",
                   color: "#252538",

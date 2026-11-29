@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, ViewTransition, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Navbar from '@/components/common/Navbar';
@@ -29,6 +29,11 @@ function FooterSlot() {
 
 export default function PublicShell({ children }) {
   const { isDisguised } = useDisguise();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
 
   if (isDisguised) {
     return <DisguisedView />;
@@ -40,7 +45,21 @@ export default function PublicShell({ children }) {
         <HeaderSlot />
       </Suspense>
       <Box component="main" sx={{ flex: 1 }}>
-        {children}
+        <ViewTransition
+          enter={{
+            'ra-nav-forward': 'ra-nav-forward',
+            'ra-nav-back': 'ra-nav-back',
+            default: 'ra-fade-in',
+          }}
+          exit={{
+            'ra-nav-forward': 'ra-nav-forward',
+            'ra-nav-back': 'ra-nav-back',
+            default: 'none',
+          }}
+          default="none"
+        >
+          {children}
+        </ViewTransition>
       </Box>
       <Suspense fallback={null}>
         <FooterSlot />

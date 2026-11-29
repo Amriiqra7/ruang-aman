@@ -23,7 +23,7 @@ import {
   actionIconSx,
   monoTextSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 function Row({ label, value, mono = false }) {
   return (
@@ -48,8 +48,6 @@ export default function UniversitasDetailPage() {
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
-  // The map cannot be clicked (it is a viewer), so a row's eye button is what
-  // moves it to that location.
   const [focusArea, setFocusArea] = useState(null);
 
   useEffect(() => {

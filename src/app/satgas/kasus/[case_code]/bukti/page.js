@@ -23,7 +23,7 @@ import {
   SurfaceCard,
   primaryBtnSx,
   secondaryBtnSx,
-} from '@/components/dashboard/PortalUI';
+} from '@/components/dashboard/ShellUI';
 
 const isImage = (f) => {
   const mime = (f?.mime_type || '').toLowerCase();

@@ -11,7 +11,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import { Danger, Warning2, ShieldSecurity, ShieldTick, InfoCircle } from 'iconsax-react';
 import CampusMap from './CampusMap';
 import CampusLocations from './CampusLocations';
-import { C, EmptyState, SurfaceCard, monoTextSx } from './PortalUI';
+import { C, EmptyState, SurfaceCard, monoTextSx } from './ShellUI';
 
 const RISK = {
   tinggi: { color: '#8E3A26', bg: '#FBE6E0', icon: Danger },
@@ -19,14 +19,8 @@ const RISK = {
   rendah: { color: '#3F7D5A', bg: '#E4F2E9', icon: ShieldSecurity },
 };
 
-// Circles are not part of the payload. The server's `radius` is the only
-// trusted size; this is just the floor for an area with no location record.
 const AREA_RADIUS = 110;
 
-// Read-only risk view shared by every role. The campus always comes from the
-// account (JWT), except for Super Admin which must pass one in. `campus` is the
-// campus point from the public university list and frames the map; `locations`
-// is the campus' own location list, listed even when reports are masked.
 export default function HeatmapPanel({
   service,
   universityId = '',
@@ -58,9 +52,6 @@ export default function HeatmapPanel({
 
   const areas = Array.isArray(data?.visible_areas) ? data.visible_areas : [];
 
-  // A heat circle must cover the same ground as the location it describes, so
-  // its radius comes from the location record — first the one the server sent
-  // with the area, then the campus location list, then the floor above.
   const radiusByLocation = useMemo(() => {
     const map = new Map();
     (locations || []).forEach((l) => {
@@ -69,7 +60,6 @@ export default function HeatmapPanel({
     return map;
   }, [locations]);
 
-  // Reported spots, ordered by how many reports they hold.
   const spots = useMemo(
     () =>
       areas
@@ -89,7 +79,6 @@ export default function HeatmapPanel({
     [areas, radiusByLocation]
   );
 
-  // Time bands live per area, so the chart sums them across visible areas.
   const distribution = useMemo(() => {
     const totals = {};
     areas.forEach((a) => {
@@ -100,10 +89,6 @@ export default function HeatmapPanel({
     return Object.entries(totals).map(([label, count]) => ({ label, count }));
   }, [areas]);
 
-  // Pins for every registered campus location. Report counts stay out: a
-  // masked location must not leak how many reports it holds, only where it is.
-  // A location that already has a heat circle is skipped — drawing both left
-  // two circles of different sizes on the same spot.
   const placePins = useMemo(() => {
     const reported = new Set(spots.map((s) => String(s.id)));
     return (locations || [])
@@ -150,9 +135,6 @@ export default function HeatmapPanel({
 
   return (
     <Stack spacing={2}>
-      {/* The map always draws; the privacy text below is the only caveat, shown
-          as a note rather than replacing the map. The campus point keeps the
-          viewport on the right campus when every area is still masked. */}
       <CampusMap
         areas={[...spots, ...placePins]}
         height={height}
@@ -300,8 +282,6 @@ export default function HeatmapPanel({
         </Stack>
       </Box>
 
-      {/* Every recorded point of the campus, masked ones included: the heat view
-          hides counts, this one only hides nothing about places. */}
       <CampusLocations rows={locations} campus={campus} />
     </Stack>
   );

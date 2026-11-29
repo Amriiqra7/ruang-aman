@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import { Chart2, People, FolderOpen, Book1, Building4, Buildings2, Map1, Category } from 'iconsax-react';
 import RoleGuard from '@/components/common/RoleGuard';
-import PortalShell from '@/components/dashboard/PortalShell';
+import AppShell from '@/components/dashboard/AppShell';
 
 const NAV = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: Chart2 },
@@ -28,9 +28,9 @@ export default function AdminLayout({ children }) {
   return (
     <RoleGuard roles={['super_admin']}>
       <Suspense fallback={null}>
-        <PortalShell nav={NAV} roleLabel="Admin">
+        <AppShell nav={NAV} roleLabel="Admin">
           {children}
-        </PortalShell>
+        </AppShell>
       </Suspense>
     </RoleGuard>
   );

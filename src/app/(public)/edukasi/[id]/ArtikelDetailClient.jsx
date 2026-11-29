@@ -35,7 +35,6 @@ export default function ArtikelDetailClient({ initialId }) {
       })
       .catch((err) => {
         if (!alive) return;
-        // The demo ids only exist in local demo data; the backend answers 404.
         const demo = DEMO_ARTICLES.find((a) => a.id === id);
         if (demo) setArticle(demo);
         else setError(err?.message || 'Materi edukasi yang kamu cari tidak ditemukan.');
@@ -112,8 +111,6 @@ export default function ArtikelDetailClient({ initialId }) {
 
             <Divider sx={{ mb: 3 }} />
 
-            {/* Authored as HTML by the rich text editor; legacy plain-text
-                articles are escaped and turned into paragraphs. */}
             <Box
               sx={{
                 fontSize: 15.5,

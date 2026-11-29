@@ -30,7 +30,7 @@ import {
   monoTextSx,
   primaryBtnSx,
   secondaryBtnSx,
-} from "@/components/dashboard/PortalUI";
+} from "@/components/dashboard/ShellUI";
 
 const STATUS_LABEL = {
   pending: "Menunggu tinjauan",
@@ -98,8 +98,6 @@ export default function PengajuanDetailPage() {
     };
   }, [id]);
 
-  // The document endpoint takes the JWT via ?token=; the blob URL is revoked
-  // when the page unmounts so the file does not linger in memory.
   useEffect(() => {
     if (!app) return;
     let url = "";
@@ -150,7 +148,6 @@ export default function PengajuanDetailPage() {
     setBusy(false);
     if (!ok) return;
     const updated = result?.data || result;
-    // SMTP failure keeps the decision; say so instead of claiming an email went out.
     if (updated?.notification_status === "failed") {
       setError(
         'Keputusan tersimpan, tetapi email pemberitahuan gagal dikirim. Gunakan "Kirim ulang email" di daftar pengajuan.',
@@ -216,7 +213,6 @@ export default function PengajuanDetailPage() {
             spacing={2.5}
             sx={{ alignItems: "stretch" }}
           >
-            {/* Identity and contact */}
             <SurfaceCard title="Data pengajuan" sx={{ flex: 1, minWidth: 0 }}>
               <Typography
                 sx={{
@@ -255,7 +251,6 @@ export default function PengajuanDetailPage() {
               )}
             </SurfaceCard>
 
-            {/* Read-only campus point and reach */}
             <SurfaceCard
               title="Titik dan radius kampus"
               sx={{ flex: 1, minWidth: 0 }}
