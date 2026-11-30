@@ -748,7 +748,7 @@ function LacakContent() {
               <TextField
                 fullWidth
                 type={showPin ? 'text' : 'password'}
-                placeholder="8 digit PIN"
+                placeholder="6 digit PIN"
                 autoComplete="new-password"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
